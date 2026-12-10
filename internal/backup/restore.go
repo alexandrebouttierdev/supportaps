@@ -67,7 +67,7 @@ func Restore(ctx context.Context, source, databasePath, attachments string, iden
 }
 
 func extract(ctx context.Context, source, snapshot, dir string, identity age.Identity) error {
-	input, err := os.Open(source)
+	input, err := os.Open(source) // #nosec G304 -- Archive indiquée sur la ligne de commande locale.
 	if err != nil {
 		return err
 	}
@@ -147,13 +147,21 @@ func extractFile(reader io.Reader, path string, size int64) error {
 	if err := unix.Statfs(filepath.Dir(path), &volume); err != nil {
 		return err
 	}
+	if volume.Bsize <= 0 || size <= 0 {
+		return errors.New("taille de restauration invalide")
+	}
 	const reserve = 32 << 20
 	blockSize := uint64(volume.Bsize)
 	available := volume.Bavail
-	if blockSize == 0 || available <= reserve/blockSize || uint64(size)/blockSize >= available-reserve/blockSize {
+	if available <= reserve/blockSize || uint64(size)/blockSize >= available-reserve/blockSize {
 		return errors.New("espace disponible insuffisant pour la restauration")
 	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	file, err := root.OpenFile(filepath.Base(path), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}

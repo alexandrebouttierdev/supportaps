@@ -87,8 +87,8 @@ jobs:
             syft scan "supportops-linux-$arch" -o "spdx-json=binary-$arch.spdx.json"
             syft scan "docker-archive:image-$arch.tar" -o "spdx-json=image-$arch.spdx.json"
           done
-          sha256sum supportops-linux-* supportops.service *.spdx.json > SHA256SUMS
-          for artifact in supportops-linux-* *.spdx.json SHA256SUMS; do
+          sha256sum -- supportops-linux-* supportops.service *.spdx.json > SHA256SUMS
+          for artifact in ./supportops-linux-* ./*.spdx.json SHA256SUMS; do
             cosign sign-blob --yes --bundle "$artifact.sigstore.json" "$artifact"
           done
       - name: Publier les images et signer le manifeste
@@ -108,4 +108,4 @@ jobs:
           cosign sign --yes "$image@$digest"
       - name: Créer la release GitHub
         working-directory: distribution
-        run: gh release create "$VERSION" --verify-tag --generate-notes --repo "$REPOSITORY" supportops-linux-* supportops.service *.spdx.json *.spdx.json.sigstore.json SHA256SUMS SHA256SUMS.sigstore.json
+        run: gh release create "$VERSION" --verify-tag --generate-notes --repo "$REPOSITORY" ./supportops-linux-* supportops.service ./*.spdx.json ./*.spdx.json.sigstore.json SHA256SUMS SHA256SUMS.sigstore.json

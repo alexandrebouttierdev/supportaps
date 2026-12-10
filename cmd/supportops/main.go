@@ -227,11 +227,22 @@ func healthcheck(ctx context.Context) error {
 	if port == "" {
 		port = "3000"
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:"+port+"/ready", nil)
+	number, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || number == 0 {
+		return errors.New("APP_PORT invalide")
+	}
+	// La sonde contacte seulement le port numérique de la boucle locale.
+	address := net.JoinHostPort("127.0.0.1", strconv.FormatUint(number, 10))
+	dialer := net.Dialer{Timeout: 2 * time.Second}
+	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return dialer.DialContext(ctx, "tcp", address)
+	}}
+	defer transport.CloseIdleConnections()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1/ready", nil)
 	if err != nil {
 		return err
 	}
-	client := http.Client{Timeout: 3 * time.Second}
+	client := http.Client{Timeout: 3 * time.Second, Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := client.Do(req)
 	if err != nil {
 		return err

@@ -47,7 +47,7 @@ func TestBackupAndRestore(t *testing.T) {
 	if err := db.Exec("INSERT INTO ticket_attachments(id,ticket_id,name,size,content_type,created_at) VALUES(?,?,?,?,?,unixepoch())", id, ticket.ID, "image.png", len(data), "image/png").Error; err != nil {
 		t.Fatal(err)
 	}
-	identity, err := age.GenerateX25519Identity()
+	identity, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestBackupAndRestore(t *testing.T) {
 	}
 	restoredDB := filepath.Join(root, "restored.db")
 	restoredFiles := filepath.Join(root, "restored-files")
-	invalid, err := age.GenerateX25519Identity()
+	invalid, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}

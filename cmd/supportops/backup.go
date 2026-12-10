@@ -27,9 +27,9 @@ func backupRecipient() (age.Recipient, error) {
 	if raw == "" {
 		return nil, errors.New("BACKUP_RECIPIENT requis")
 	}
-	recipient, err := age.ParseX25519Recipient(raw)
+	recipient, err := age.ParseHybridRecipient(raw)
 	if err != nil {
-		return nil, errors.New("BACKUP_RECIPIENT doit contenir un destinataire age X25519")
+		return nil, errors.New("BACKUP_RECIPIENT doit contenir un destinataire age hybride ML-KEM/X25519")
 	}
 	return recipient, nil
 }
@@ -44,13 +44,9 @@ func restoreBackup(ctx context.Context, args []string, databasePath string) erro
 	}
 	identities, err := age.ParseIdentities(strings.NewReader(string(data)))
 	if err != nil || len(identities) != 1 {
-		return errors.New("le fichier d’identité doit contenir une clé privée age X25519")
+		return errors.New("le fichier d’identité doit contenir une clé privée age")
 	}
-	identity, ok := identities[0].(*age.X25519Identity)
-	if !ok {
-		return errors.New("le fichier d’identité doit contenir une clé privée age X25519")
-	}
-	return backup.Restore(ctx, args[1], databasePath, attachmentPath(databasePath), identity)
+	return backup.Restore(ctx, args[1], databasePath, attachmentPath(databasePath), identities[0])
 }
 
 func configuredBackup(databasePath, attachments string) (*backup.Schedule, error) {
@@ -83,7 +79,7 @@ func configuredBackup(databasePath, attachments string) (*backup.Schedule, error
 			return nil, errors.New("BACKUP_RETENTION_DAYS doit être compris entre 1 et 3650")
 		}
 	}
-	if err := os.MkdirAll(directory, 0700); err != nil {
+	if err := os.MkdirAll(directory, 0700); err != nil { // #nosec G703 -- Répertoire choisi dans la configuration locale du service.
 		return nil, err
 	}
 	return &backup.Schedule{Directory: directory, Attachments: attachments, Recipient: recipient, Interval: interval, Retention: time.Duration(days) * 24 * time.Hour}, nil

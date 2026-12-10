@@ -5,7 +5,7 @@ import (
 	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha1"
+	"crypto/sha1" // #nosec G505 -- HMAC-SHA-1 est limité au protocole TOTP RFC 6238.
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/binary"
@@ -70,6 +70,9 @@ func TOTP(secret, code string, now time.Time) (int64, bool) {
 	}
 	step := now.Unix() / 30
 	for _, candidate := range []int64{step, step - 1, step + 1} {
+		if candidate < 0 {
+			continue
+		}
 		var counter [8]byte
 		binary.BigEndian.PutUint64(counter[:], uint64(candidate))
 		// RFC 6238 utilise ici HMAC-SHA-1 pour la compatibilité des applications TOTP.

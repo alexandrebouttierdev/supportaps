@@ -10,8 +10,10 @@ répertoires temporaires `.supportops-backup-*` de ce volume avant de les purger
 
 ## Clé de chiffrement
 
-Générer une identité X25519 sur un poste de restauration avec
-`age-keygen -o supportops.agekey`. Configurer uniquement le destinataire
+Générer une identité hybride ML-KEM/X25519 sur un poste de
+restauration avec age 1.4 ou ultérieur et
+`age-keygen -o supportops.agekey`. Les sauvegardes X25519 existantes
+restent restaurables avec leur identité d’origine. Configurer uniquement le destinataire
 public imprimé par la commande dans `BACKUP_RECIPIENT`. Conserver l’identité
 privée, les clés TOTP et de chiffrement des emails, ainsi que la configuration
 du service dans une sauvegarde séparée. age chiffre et authentifie les

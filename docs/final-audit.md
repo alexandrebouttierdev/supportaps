@@ -1,7 +1,9 @@
 # Rapport d’audit
 
 L’archive Docker AMD64 et les sources sont disponibles pour validation.
-La qualification complète précède toute publication d’une release.
+La branche publique `validation/production` sert à exécuter les contrôles
+GitHub Actions. La qualification complète précède toute publication
+d’une release.
 
 ## Périmètre réalisé
 
@@ -74,12 +76,19 @@ Tailwind CSS 4.3.5, HTMX 2.0.11 et Playwright 1.65.2 pour les tests.
   manqué d’espace pendant la création du volume temporaire du compilateur
   Go. Le test du runtime a utilisé le binaire construit sur l’hôte.
 
+## Exécutions GitHub Actions
+
+- La [suite initiale](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48565276996) a validé Go, le détecteur de courses et Chromium.
+- Le [démarrage natif](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806714) a réussi sur des runners systemd AMD64 et ARM64.
+- [CodeQL](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806635), [Gitleaks](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806643) et le [contrôle HTTP passif ZAP](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806830) ont réussi sur la révision `4b65341`.
+- La [construction Docker depuis les sources](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806790) et l’essai de redémarrage ont réussi. Trivy a bloqué la base Debian 12 à cause de CVE-2026-136270 dans `libc6` et CVE-2026-84782 dans `libssl3`. La recette suivante utilise un binaire statique et Distroless statique Debian 13, dépourvu de ces paquets dynamiques.
+
 ## Qualification restante
 
 | Gravité | Point |
 | --- | --- |
-| Haute | Les workflows distants, la publication signée, l’ARM64 et la construction complète de l’image doivent réussir avant publication. Le stockage de l’environnement local a limité plusieurs tentatives Docker et de compilation. |
-| Haute | Exécuter Gosec, Trivy, CodeQL et le contrôle ZAP sur les runners, puis vérifier les résultats OSV et Gitleaks sur la révision Git de publication. Aucun résultat distant n’est disponible. |
+| Haute | Confirmer l’ensemble des contrôles sur la même révision et vérifier les artefacts signés lors d’une publication autorisée. |
+| Haute | Terminer le contrôle Gosec et confirmer le nouveau scan Trivy de l’image statique. Rejouer les analyses sur la révision de publication. |
 | Moyenne | La couverture Go est en dessous de l’objectif. La suite navigateur doit être étendue à tous les modes de connexion et aux parcours SMTP et de restauration. |
 | Moyenne | Valider une livraison SMTP réelle derrière les relais et le filtrage sortant de l’installation. Le contrôle local porte sur le routage, la file et le format MIME. |
 | Moyenne | Mesurer les écritures HTTP soutenues, les transferts, la mémoire en durée et les performances sur le serveur Debian cible. Le test SQLite porte sur la première page et la sonde HTTP sur `/ready`. |

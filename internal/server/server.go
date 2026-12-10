@@ -172,8 +172,11 @@ func (s *server) headers(c *gin.Context) {
 	if c.Writer.Status() >= 500 {
 		s.measurements.failures.Add(1)
 	}
-	s.measurements.secondsMicro.Add(uint64(time.Since(start).Microseconds()))
-	slog.Info("requête HTTP", "id", id, "method", c.Request.Method, "route", c.FullPath(), "status", c.Writer.Status(), "duration_ms", time.Since(start).Milliseconds())
+	elapsed := time.Since(start)
+	if elapsed >= 0 {
+		s.measurements.secondsMicro.Add(uint64(elapsed.Microseconds()))
+	}
+	slog.Info("requête HTTP", "id", id, "method", c.Request.Method, "route", c.FullPath(), "status", c.Writer.Status(), "duration_ms", elapsed.Milliseconds())
 }
 
 func fail(c *gin.Context, status int, message string) {

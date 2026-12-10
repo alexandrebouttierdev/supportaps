@@ -63,7 +63,12 @@ func Open(ctx context.Context, path string) (*gorm.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(absolute), 0700); err != nil {
 		return nil, err
 	}
-	file, err := os.OpenFile(absolute, os.O_CREATE|os.O_RDWR, 0600)
+	root, err := os.OpenRoot(filepath.Dir(absolute))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	file, err := root.OpenFile(filepath.Base(absolute), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return nil, err
 	}

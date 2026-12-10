@@ -46,7 +46,12 @@ func Write(ctx context.Context, pool *sql.DB, attachments, destination string, r
 		return err
 	}
 	defer db.Close()
-	output, err := os.OpenFile(filepath.Join(work, "archive.age"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	root, err := os.OpenRoot(work)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	output, err := root.OpenFile("archive.age", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
@@ -60,7 +65,7 @@ func Write(ctx context.Context, pool *sql.DB, attachments, destination string, r
 	if err := output.Close(); err != nil {
 		return err
 	}
-	if err := renameNew(output.Name(), destination); err != nil {
+	if err := renameNew(filepath.Join(work, "archive.age"), destination); err != nil {
 		return err
 	}
 	return syncDirectory(filepath.Dir(destination))
@@ -185,7 +190,12 @@ func renameNew(source, target string) error {
 }
 
 func syncDirectory(path string) error {
-	dir, err := os.Open(path)
+	root, err := os.OpenRoot(path)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	dir, err := root.Open(".")
 	if err != nil {
 		return err
 	}

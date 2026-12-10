@@ -40,3 +40,14 @@ du fournisseur HTMX, le formulaire de connexion et le cookie de session.
 HTMX est servi localement avec `allowEval=false` et une CSP sans
 `unsafe-eval`. Une nouvelle règle d’avertissement ou un échec ZAP
 bloque la validation.
+
+### Justifications ciblées de Gosec
+
+Les annotations sont limitées à l’instruction examinée. L’ouverture
+d’une archive de restauration et la création du dossier de sauvegarde
+utilisent les chemins autorisés par l’opérateur local. La sérialisation
+de paramètres SMTP reste en mémoire et précède le chiffrement AEAD.
+Le SHA-1 est limité à HMAC pour TOTP RFC 6238, afin de préserver la
+compatibilité avec les authentificateurs configurés. Le mainteneur
+SupportOps revoit ces quatre justifications avant le 31 mars 2027 ou
+lors d’un changement de protocole ou de frontière de confiance.

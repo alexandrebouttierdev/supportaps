@@ -69,7 +69,7 @@ func (m *Mailer) SaveOverride(ctx context.Context, db *gorm.DB, applicationID in
 	if config.Username == "" {
 		config.Password = ""
 	}
-	data, err := json.Marshal(config)
+	data, err := json.Marshal(config) // #nosec G117 -- Le tampon est chiffré avant toute écriture en base.
 	if err != nil {
 		return err
 	}
