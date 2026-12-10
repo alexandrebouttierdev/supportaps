@@ -35,8 +35,8 @@ Tailwind CSS 4.3.5, HTMX 2.0.11 et Playwright 1.65.2 pour les tests.
 ## Contrôles effectués
 
 - Tests Go et détecteur de courses réussis, avec de vraies bases SQLite
-  temporaires. Couverture globale observée : 40,3 % avant l’ajout des
-  métriques et de la dernière limitation d’authentification. Objectif : 80 %.
+  temporaires. La CI a mesuré 41,6 % de couverture agrégée sur `80d8c16`,
+  pour un objectif de 80 %.
 - Tests ciblés sur la restauration d’un instantané WAL, les archives
   tronquées, les rôles, la révocation, la confidentialité des notes et
   fichiers, l’export public, les références concurrentes et les jetons.
@@ -83,12 +83,21 @@ Tailwind CSS 4.3.5, HTMX 2.0.11 et Playwright 1.65.2 pour les tests.
 - [CodeQL](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806635), [Gitleaks](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806643) et le [contrôle HTTP passif ZAP](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806830) ont réussi sur la révision `4b65341`.
 - La [construction Docker depuis les sources](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48606806790) et l’essai de redémarrage ont réussi. Trivy a bloqué la base Debian 12 à cause de CVE-2026-136270 dans `libc6` et CVE-2026-84782 dans `libssl3`. La recette suivante utilise un binaire statique et Distroless statique Debian 13, dépourvu de ces paquets dynamiques.
 
+### Révision `34eb85d`
+
+- [Docker et Trivy](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48608238273) ont validé la compilation depuis les sources, la sonde de production et le scan de l’image statique.
+- [Linux natif](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48608237799) a livré des binaires statiques AMD64 et ARM64 testés sous systemd. Leurs sommes SHA-256 ont été vérifiées localement.
+- [ZAP](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48608238024) et [Gitleaks](https://github.com/alexandrebouttierdev/supportaps/actions/runs/48608237953) ont réussi.
+- L’archive Docker AMD64 construite avec ce même binaire a passé le test
+  local de redémarrage en production. L’image importée mesure 29 566 711
+  octets et exécute le service sous l’UID 65532.
+
 ## Qualification restante
 
 | Gravité | Point |
 | --- | --- |
 | Haute | Confirmer l’ensemble des contrôles sur la même révision et vérifier les artefacts signés lors d’une publication autorisée. |
-| Haute | Terminer le contrôle Gosec et confirmer le nouveau scan Trivy de l’image statique. Rejouer les analyses sur la révision de publication. |
+| Haute | Terminer le contrôle Gosec sur cette révision. Rejouer les analyses sur la révision de publication. |
 | Moyenne | La couverture Go est en dessous de l’objectif. La suite navigateur doit être étendue à tous les modes de connexion et aux parcours SMTP et de restauration. |
 | Moyenne | Valider une livraison SMTP réelle derrière les relais et le filtrage sortant de l’installation. Le contrôle local porte sur le routage, la file et le format MIME. |
 | Moyenne | Mesurer les écritures HTTP soutenues, les transferts, la mémoire en durée et les performances sur le serveur Debian cible. Le test SQLite porte sur la première page et la sonde HTTP sur `/ready`. |

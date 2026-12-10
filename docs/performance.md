@@ -42,3 +42,12 @@ une base neuve, attend 5 secondes au repos et envoie 1 000 requêtes
 La charge concerne une sonde SQLite. Les uploads, la recherche, les
 écritures HTTP soutenues, la croissance longue durée et la taille d’image
 restent à mesurer sur les parcours représentatifs.
+
+### Binaire natif issu de la CI
+
+Le binaire AMD64 de la révision `34eb85d` a été retesté avec le même
+protocole HTTP dans le Cloud. Temps jusqu’à disponibilité de 30,275 ms,
+21 744 Kio de RSS au repos et 26 244 Kio après les requêtes. Le CPU au
+repos mesuré sur 5 secondes était de 0,00 %. Le débit était de 3 489,9
+requêtes/s, avec une latence p50 de 1,612 ms, p95 de 4,088 ms et p99 de
+6,315 ms. Le binaire livré par le runner mesurait 27 195 960 octets.

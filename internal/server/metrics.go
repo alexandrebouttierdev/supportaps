@@ -12,8 +12,9 @@ import (
 )
 
 type metrics struct {
-	started                          time.Time
-	requests, failures, secondsMicro atomic.Uint64
+	started            time.Time
+	requests, failures atomic.Uint64
+	secondsMicro       atomic.Int64
 }
 
 func (s *server) metricsSnapshot(c *gin.Context) {
