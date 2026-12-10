@@ -86,6 +86,7 @@ func (s *server) loginForm(c *gin.Context) {
 		return
 	}
 	challenge := security.Token()
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie("supportops_login", challenge, 600, "/admin/login", "", s.config.Secure, true)
 	c.HTML(200, "login", gin.H{"CSRF": challenge, "TOTP": s.config.Vault != nil})
 }
@@ -199,8 +200,8 @@ func (s *server) login(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.SetCookie("supportops_login", "", -1, "/admin/login", "", s.config.Secure, true)
 	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("supportops_login", "", -1, "/admin/login", "", s.config.Secure, true)
 	c.SetCookie("supportops_admin", token, 43200, "/admin", "", s.config.Secure, true)
 	c.Redirect(303, "/admin")
 }

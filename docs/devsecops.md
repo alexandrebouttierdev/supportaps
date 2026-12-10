@@ -30,3 +30,13 @@ valident l’identité GitHub Actions et les sommes avant installation.
 Les parcours authentifiés sont vérifiés par Playwright et par les tests HTTP
 Go. Le contrôle passif ZAP vise l’instance jetable et ne reçoit aucun accès
 aux installations déployées.
+
+### Interprétation du profil HTTP passif
+
+Les règles ZAP 10049, 10109, 10110, 10111 et 10112 restent visibles dans
+le rapport. Elles signalent respectivement les réponses volontairement
+non stockables, la présence de JavaScript, l’analyse statique générique
+du fournisseur HTMX, le formulaire de connexion et le cookie de session.
+HTMX est servi localement avec `allowEval=false` et une CSP sans
+`unsafe-eval`. Une nouvelle règle d’avertissement ou un échec ZAP
+bloque la validation.

@@ -20,14 +20,26 @@ jobs:
           sh scripts/e2e-server.sh &
           server_pid=$!
           trap 'kill -TERM "$server_pid" 2>/dev/null || true' EXIT
-          for n in {1..100}; do
-            if curl -fsS http://127.0.0.1:3100/ready >/dev/null; then break; fi
+          for _ in {1..100}; do
+            if curl -fsS http://127.0.0.1:3100/ready >/dev/null 2>&1; then break; fi
+            kill -0 "$server_pid"
             sleep 2
           done
           curl -fsS http://127.0.0.1:3100/ready >/dev/null
           reports="$RUNNER_TEMP/zap"
-          mkdir -m 0777 "$reports"
-          docker run --rm --network host -v "$reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1             zap-baseline.py -t http://127.0.0.1:3100/admin/login -r zap.html -J zap.json -m 1
+          mkdir "$reports"
+          sudo chown 1000 "$reports"
+          status=0
+          docker run --rm --network host -v "$reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1 \
+            zap-baseline.py -t http://127.0.0.1:3100/admin/login -r zap.html -J zap.json -m 1 || status=$?
+          if [ "$status" -eq 2 ]; then
+            # Les cinq règles connues restent visibles dans les rapports.
+            jq -e '(.site | length > 0) and all(.site[].alerts[]; (.pluginid | tostring) as $rule | ([
+              "10049", "10109", "10110", "10111", "10112"
+            ] | index($rule)) != null)' "$reports/zap.json"
+          else
+            exit "$status"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

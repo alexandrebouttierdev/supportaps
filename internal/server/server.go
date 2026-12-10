@@ -147,6 +147,9 @@ func (s *server) headers(c *gin.Context) {
 	c.Header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 	c.Header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 	c.Header("Cache-Control", "no-store")
+	c.Header("Cross-Origin-Embedder-Policy", "require-corp")
+	c.Header("Cross-Origin-Opener-Policy", "same-origin")
+	c.Header("Cross-Origin-Resource-Policy", "same-origin")
 	if s.config.Secure {
 		c.Header("Strict-Transport-Security", "max-age=31536000")
 	}

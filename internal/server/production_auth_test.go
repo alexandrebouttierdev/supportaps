@@ -49,6 +49,9 @@ func TestProductionAuthentication(t *testing.T) {
 			t.Fatal(form.Code)
 		}
 		challenge := form.Result().Cookies()[0]
+		if challenge.SameSite != http.SameSiteLaxMode || !challenge.Secure || !challenge.HttpOnly {
+			t.Fatal("attributs du cookie de vérification incorrects")
+		}
 		values := url.Values{"email": {email}, "password": {password}, "otp": {otp}, "csrf": {challenge.Value}}
 		req := httptest.NewRequest(http.MethodPost, "https://"+host+"/admin/login", strings.NewReader(values.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
