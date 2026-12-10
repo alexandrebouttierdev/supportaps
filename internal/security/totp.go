@@ -11,7 +11,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 )
@@ -20,7 +19,7 @@ import (
 type Vault struct{ aead cipher.AEAD }
 
 func LoadVault(path string) (*Vault, error) {
-	encoded, err := os.ReadFile(path)
+	encoded, err := ReadSecret(path, 256)
 	if err != nil {
 		return nil, errors.New("clé TOTP inaccessible")
 	}

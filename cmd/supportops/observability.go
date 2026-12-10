@@ -35,7 +35,7 @@ func configuredMetrics() (string, error) {
 	case "", "false":
 		return "", nil
 	case "true":
-		body, err := os.ReadFile(os.Getenv("METRICS_TOKEN_FILE"))
+		body, err := security.ReadSecret(os.Getenv("METRICS_TOKEN_FILE"), 1024)
 		if err != nil {
 			return "", errors.New("METRICS_TOKEN_FILE requis et illisible")
 		}

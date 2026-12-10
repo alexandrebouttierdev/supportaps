@@ -18,10 +18,10 @@ RUN --mount=type=bind,target=/src,readonly \
     if [ -r /run/secrets/proxy_ca ]; then \
       cat /etc/ssl/certs/ca-certificates.crt /run/secrets/proxy_ca > /tmp/build-cas.pem && \
       export SSL_CERT_FILE=/tmp/build-cas.pem; \
-    fi && go mod download && CGO_ENABLED=1 go build -trimpath \
-    -ldflags="-s -w -X main.version=${SUPPORTOPS_VERSION}" -o /supportops ./cmd/supportops && rm -f /tmp/build-cas.pem
+    fi && go mod download && CGO_ENABLED=1 go build -trimpath -tags sqlite_omit_load_extension,netgo,osusergo \
+    -ldflags="-s -w -X main.version=${SUPPORTOPS_VERSION} -linkmode external -extldflags -static" -o /supportops ./cmd/supportops && rm -f /tmp/build-cas.pem
 
-FROM gcr.io/distroless/base-debian12:nonroot@sha256:7f0c72cd138b442ae0deeb69c08b1acf5525439ba251a49ad93c320a061567e5 AS runtime
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS runtime
 ENV APP_HOST=0.0.0.0 APP_PORT=3000 DATABASE_PATH=/var/lib/supportops/supportops.db
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=4s CMD ["/usr/local/bin/supportops", "healthcheck"]

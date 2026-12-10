@@ -9,7 +9,11 @@ jobs:
   systemd:
     strategy:
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -17,5 +21,18 @@ jobs:
         with:
           go-version-file: go.mod
       # Les ressources embarquées sont déjà contrôlées dans le workflow CI.
-      - run: go build -trimpath -o "$RUNNER_TEMP/supportops" ./cmd/supportops
-      - run: sh scripts/systemd-smoke.sh "$RUNNER_TEMP/supportops"
+      - name: Compiler et tester le binaire autonome
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/native"
+          file="supportops-linux-$ARCH"
+          go build -trimpath -tags sqlite_omit_load_extension,netgo,osusergo \
+            -ldflags="-s -w -linkmode external -extldflags -static" \
+            -o "$RUNNER_TEMP/native/$file" ./cmd/supportops
+          sh scripts/systemd-smoke.sh "$RUNNER_TEMP/native/$file"
+          (cd "$RUNNER_TEMP/native" && sha256sum "$file" > "$file.sha256")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: validation-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/native

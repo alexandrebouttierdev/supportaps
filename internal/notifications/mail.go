@@ -52,7 +52,7 @@ func Configure() (*Mailer, error) {
 		return nil, errors.New("SMTP_FROM invalide")
 	}
 	secretPath := os.Getenv("EMAIL_ENCRYPTION_KEY_FILE")
-	keyFile, err := os.ReadFile(secretPath)
+	keyFile, err := security.ReadSecret(secretPath, 256)
 	if err != nil {
 		return nil, errors.New("clé de chiffrement des emails inaccessible")
 	}
@@ -71,7 +71,7 @@ func Configure() (*Mailer, error) {
 	username := os.Getenv("SMTP_USERNAME")
 	var password string
 	if username != "" {
-		data, err := os.ReadFile(os.Getenv("SMTP_PASSWORD_FILE"))
+		data, err := security.ReadSecret(os.Getenv("SMTP_PASSWORD_FILE"), 4096)
 		if err != nil {
 			return nil, errors.New("mot de passe SMTP inaccessible")
 		}

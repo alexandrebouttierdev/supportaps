@@ -128,9 +128,14 @@ func (s *server) upload(c *gin.Context, scope tickets.Scope, csrf string, staff 
 		fail(c, 415, "Format de fichier refusé.")
 		return
 	}
+	root, err := os.OpenRoot(s.config.AttachmentsPath)
+	if err != nil {
+		result(c, err)
+		return
+	}
+	defer root.Close()
 	id := security.Token()
-	path := filepath.Join(s.config.AttachmentsPath, id)
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	file, err := root.OpenFile(id, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		result(c, err)
 		return
@@ -138,7 +143,7 @@ func (s *server) upload(c *gin.Context, scope tickets.Scope, csrf string, staff 
 	committed := false
 	defer func() {
 		if !committed {
-			_ = os.Remove(path)
+			_ = root.Remove(id)
 		}
 	}()
 	size, copyErr := io.Copy(file, io.LimitReader(reader, maxAttachmentSize+1))
@@ -159,7 +164,7 @@ func (s *server) upload(c *gin.Context, scope tickets.Scope, csrf string, staff 
 		fail(c, 400, "Un seul fichier est autorisé.")
 		return
 	}
-	if err := syncAttachmentDirectory(s.config.AttachmentsPath); err != nil {
+	if err := syncAttachmentDirectory(root); err != nil {
 		result(c, err)
 		return
 	}
@@ -237,8 +242,8 @@ func (s *server) attachmentQuery(c *gin.Context, scope tickets.Scope, ticketID s
 	return db
 }
 
-func syncAttachmentDirectory(path string) error {
-	dir, err := os.Open(path)
+func syncAttachmentDirectory(root *os.Root) error {
+	dir, err := root.Open(".")
 	if err != nil {
 		return err
 	}

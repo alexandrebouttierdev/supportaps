@@ -21,7 +21,10 @@ jobs:
       - run: make assets && git diff --exit-code -- web/static
       - run: go mod tidy && git diff --exit-code -- go.mod go.sum && go mod verify
       - run: make lint test test-race
-      - run: go test -coverpkg=./... -coverprofile=coverage.out ./...
+      - name: Mesurer la couverture Go agrégée
+        run: |
+          go test -coverpkg=./... -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tail -n 1
       - run: go build -trimpath ./cmd/supportops
       - run: npm exec -- playwright install --with-deps chromium
       - run: make test-e2e

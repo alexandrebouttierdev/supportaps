@@ -12,6 +12,7 @@ import (
 
 	"filippo.io/age"
 	"github.com/alexandrebouttierdev/supportaps/internal/backup"
+	"github.com/alexandrebouttierdev/supportaps/internal/security"
 )
 
 func attachmentPath(databasePath string) string {
@@ -37,7 +38,7 @@ func restoreBackup(ctx context.Context, args []string, databasePath string) erro
 	if len(args) != 3 {
 		return errors.New("usage : supportops restore archive.tar.gz.age fichier-identité")
 	}
-	data, err := os.ReadFile(args[2])
+	data, err := security.ReadSecret(args[2], 16384)
 	if err != nil {
 		return fmt.Errorf("lecture du fichier d’identité : %w", err)
 	}

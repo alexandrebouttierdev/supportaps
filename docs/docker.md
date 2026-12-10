@@ -1,7 +1,7 @@
 # Installation Docker
 
 Le Dockerfile construit Tailwind, embarque HTMX et compile Go avec SQLite.
-L’image finale utilise l’UID 65532. Créer un répertoire de données sur le
+L’image finale Distroless statique Debian 13 utilise l’UID 65532. Créer un répertoire de données sur le
 disque local avec cet UID comme propriétaire et le déclarer dans
 `SUPPORTOPS_DATA_PATH`. Le fichier `SUPPORTOPS_TOTP_KEY_FILE` doit être
 lisible par le même UID. Renseigner `APP_ADMIN_HOST`.
