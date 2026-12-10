@@ -1,0 +1,9 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - staticcheck
+    - govet
+  settings:
+    staticcheck:
+      checks: ["all", "-ST1000", "-ST1003", "-ST1020", "-ST1021", "-ST1022"]

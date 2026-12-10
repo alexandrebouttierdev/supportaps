@@ -1,0 +1,39 @@
+{{define "ticket_dashboard"}}
+<section aria-label="Statistiques">
+<h2>Vue d’ensemble</h2>
+<dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+<div><dt>Total</dt><dd class="text-xl font-semibold">{{.Stats.Total}}</dd></div>
+<div><dt>Nouveaux</dt><dd>{{.Stats.Open}}</dd></div><div><dt>En cours</dt><dd>{{.Stats.InProgress}}</dd></div>
+<div><dt>En attente</dt><dd>{{.Stats.Waiting}}</dd></div><div><dt>Résolus</dt><dd>{{.Stats.Resolved}}</dd></div>
+<div><dt>Fermés</dt><dd>{{.Stats.Closed}}</dd></div><div><dt>Critiques</dt><dd>{{.Stats.Critical}}</dd></div>
+<div><dt>En retard</dt><dd>{{.Stats.Late}}</dd></div><div><dt>Internes actifs</dt><dd>{{.Stats.Internal}}</dd></div>
+<div><dt>Ce mois-ci</dt><dd>{{.Stats.CurrentMonth}}</dd></div><div><dt>Mois précédent</dt><dd>{{.Stats.PreviousMonth}}</dd></div>
+<div><dt>Première réponse</dt><dd>{{.FirstReply}}</dd></div><div><dt>Délai de résolution</dt><dd>{{.Resolution}}</dd></div>
+<div><dt>Taux de résolution</dt><dd>{{.Rate}} %</dd></div></dl>
+<h3>Par application</h3><ul>{{range .Breakdown}}<li>{{.Name}} · {{.Count}}</li>{{else}}<li>Aucun ticket dans ce périmètre.</li>{{end}}</ul>
+<h3>Prochaines échéances</h3><ul>{{range .Upcoming}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Display}}</li>{{else}}<li>Aucune échéance à venir.</li>{{end}}</ul>
+</section>
+<section><h2>Tickets</h2>
+<form action="/admin" method="get" class="grid gap-3 md:grid-cols-3">
+<label>Rechercher<input name="q" value="{{.Filters.Query}}" maxlength="100"></label>
+<label>Application<select name="app"><option value="">Toutes</option>{{range .Apps}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) $.Filters.App}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>Type<select name="kind"><option value="">Tous</option><option value="customer" {{if eq .Filters.Kind "customer"}}selected{{end}}>Support client</option><option value="internal" {{if eq .Filters.Kind "internal"}}selected{{end}}>Interne</option></select></label>
+<label>Statut<input name="status" value="{{.Filters.Status}}" list="ticket-statuses"></label>
+<datalist id="ticket-statuses"><option value="OPEN"><option value="IN_PROGRESS"><option value="WAITING_CUSTOMER"><option value="WAITING_INTERNAL"><option value="RESOLVED"><option value="CLOSED"><option value="REOPENED"></datalist>
+<label>Priorité<input name="priority" value="{{.Filters.Priority}}" list="ticket-priorities"></label>
+<datalist id="ticket-priorities"><option value="LOW"><option value="NORMAL"><option value="HIGH"><option value="CRITICAL"></datalist>
+<label>Catégorie<input name="category" value="{{.Filters.Category}}"></label>
+<label>ID du responsable<input name="assignee" type="number" min="1" value="{{.Filters.Assignee}}"></label>
+<label>Du<input name="from" type="date" value="{{.Filters.From}}"></label><label>Au<input name="until" type="date" value="{{.Filters.Until}}"></label>
+<label>Tri<select name="sort"><option value="">Plus récents</option><option value="oldest" {{if eq .Filters.Sort "oldest"}}selected{{end}}>Plus anciens</option><option value="due" {{if eq .Filters.Sort "due"}}selected{{end}}>Échéance</option></select></label>
+<button>Filtrer les tickets</button>
+</form>
+{{if and .CanWrite .Filters.App .Tickets}}
+<form action="/admin/tickets/batch?app={{.Filters.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<ul>{{range .Tickets}}<li><label class="inline"><input name="ticket" type="checkbox" value="{{.ID}}"> Sélectionner {{.Number}}</label> · <a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a> · {{.Status}}</li>{{end}}</ul>
+<label>Nouveau statut<input name="status" required list="ticket-statuses"></label>
+<label><input name="confirm" type="checkbox" value="1" required> Confirmer le changement, pour 20 tickets au maximum</label><button>Appliquer le statut</button></form>
+{{else}}<ul>{{range .Tickets}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Status}}</li>{{else}}<li>Aucun ticket.</li>{{end}}</ul>{{end}}
+<a href="/admin?{{.NextQuery}}" hx-boost="true">Page suivante</a>
+</section>
+{{end}}

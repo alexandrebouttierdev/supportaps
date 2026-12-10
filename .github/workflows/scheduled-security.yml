@@ -1,0 +1,14 @@
+name: Contrôle quotidien des vulnérabilités
+on:
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    uses: ./.github/workflows/security.yml
+  image:
+    uses: ./.github/workflows/docker.yml
+  secrets:
+    uses: ./.github/workflows/secret-scanning.yml

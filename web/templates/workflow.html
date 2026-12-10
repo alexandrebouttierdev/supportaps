@@ -1,0 +1,71 @@
+{{define "workflow_action"}}/admin/tickets/{{.Ticket.ID}}/workflow?app={{.App}}{{end}}
+{{define "ticket_workflow"}}
+<section><h2>Suivi</h2>
+<p>Priorité : {{.Ticket.Priority}} · Catégorie : {{.Ticket.Category}}{{if .Due}} · Échéance : {{.Due}} {{.Location}}{{end}}</p>
+{{if .CanWrite}}
+<form action="{{template "workflow_action" .}}" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Priorité<select name="priority">
+<option value="LOW" {{if eq .Ticket.Priority "LOW"}}selected{{end}}>Faible</option>
+<option value="NORMAL" {{if eq .Ticket.Priority "NORMAL"}}selected{{end}}>Normale</option>
+<option value="HIGH" {{if eq .Ticket.Priority "HIGH"}}selected{{end}}>Haute</option>
+<option value="CRITICAL" {{if eq .Ticket.Priority "CRITICAL"}}selected{{end}}>Critique</option>
+</select></label>
+<label>Catégorie<input name="category" required maxlength="40" value="{{.Ticket.Category}}" list="categories"></label>
+<datalist id="categories">{{range .Categories}}<option value="{{.Slug}}">{{.Label}}</option>{{end}}</datalist>
+<label>Responsable<select name="assigned_to"><option value="">Aucun</option>{{range .Assignees}}
+<option value="{{.ID}}" {{if eq $.Assigned .ID}}selected{{end}}>{{.Email}}</option>{{end}}</select></label>
+<label>Échéance ({{.Location}})<input type="datetime-local" name="due_at" value="{{.Due}}"></label>
+{{if eq .Ticket.Kind "internal"}}
+<label>Commit Git<input name="git_commit" value="{{.Ticket.GitCommit}}" maxlength="64"></label>
+<label>Version de l’application<input name="app_version" value="{{.Ticket.AppVersion}}" maxlength="100"></label>
+<label>Lien GitHub<input type="url" name="github_url" value="{{.Ticket.GithubURL}}" maxlength="500"></label>
+{{end}}
+<button name="action" value="details">Enregistrer le suivi</button>
+</form>
+<form action="{{template "workflow_action" .}}" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><label>Me rappeler le ({{.Location}})<input type="datetime-local" name="reminder_at" required></label>
+<button name="action" value="reminder">Créer un rappel</button>
+</form>{{end}}</section>
+
+{{if eq .Ticket.Kind "internal"}}
+<section><h2>Checklist</h2><ul>{{range .Checklist}}<li>
+{{if .Completed}}Terminé{{else}}À faire{{end}} · {{.Content}}
+{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post">
+<input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="item" value="{{.ID}}">
+<input type="hidden" name="completed" value="{{if .Completed}}0{{else}}1{{end}}">
+<button name="action" value="checklist">{{if .Completed}}Rouvrir l’étape{{else}}Terminer l’étape{{end}}</button>
+</form>{{end}}</li>{{else}}<li>Aucune étape.</li>{{end}}</ul>
+{{if .CanWrite}}
+<form action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Nouvelle étape<input name="content" required maxlength="250"></label>
+<button name="action" value="checklist">Ajouter une étape</button></form>
+<form action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Récurrence en jours, 0 pour désactiver<input type="number" name="days" required min="0" max="365"></label>
+<button name="action" value="recurrence">Enregistrer la récurrence</button></form>
+{{end}}</section>{{end}}
+
+<section><h2>Étiquettes</h2><ul>{{range .Labels}}<li>{{.Label}}
+{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="label" value="{{.Slug}}"><button name="action" value="unlabel">Retirer</button></form>{{end}}</li>{{else}}<li>Aucune étiquette.</li>{{end}}</ul>
+{{if and .CanWrite .AvailableLabels}}<form action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Étiquette<select name="label">{{range .AvailableLabels}}<option value="{{.Slug}}">{{.Label}}</option>{{end}}</select></label><button name="action" value="label">Ajouter</button></form>{{end}}</section>
+
+<section><h2>Tickets associés</h2><ul>{{range .Linked}}<li>
+<a href="/admin/tickets/{{.ID}}?app={{$.App}}">{{.Number}} · {{.Subject}}</a>
+{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="other" value="{{.ID}}"><button name="action" value="unlink">Retirer le lien</button></form>{{end}}</li>
+{{else}}<li>Aucun ticket associé.</li>{{end}}</ul>
+{{if .CanWrite}}
+<form action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Référence du ticket à associer<input name="other" required></label><button name="action" value="link">Associer le ticket</button></form>
+{{if and (eq .Ticket.Kind "internal") (or (eq .Ticket.Status "RESOLVED") (eq .Ticket.Status "CLOSED"))}}
+<form action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label><input required name="confirm" type="checkbox" value="1"> Confirmer la résolution de 100 tickets clients associés au maximum</label>
+<label><input name="notify" type="checkbox" value="1"> Notifier les clients</label><button name="action" value="resolve-linked">Résoudre les tickets clients</button></form>
+{{end}}{{end}}</section>
+<section><h2>Historique des statuts</h2><ul>{{range .History}}<li>{{.PreviousStatus}} → {{.Status}}</li>{{else}}<li>Aucun changement.</li>{{end}}</ul></section>
+{{end}}
+
+{{define "reminders"}}{{template "head"}}<a href="/admin">Tableau de bord</a>
+<h1>Mes rappels</h1>
+<ul>{{range .Reminders}}<li><a href="/admin/tickets/{{.TicketID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.DisplayTime}}{{if .DeliveredAt}} · Échu{{end}}</li>{{else}}<li>Aucun rappel.</li>{{end}}</ul>
+{{template "foot"}}{{end}}

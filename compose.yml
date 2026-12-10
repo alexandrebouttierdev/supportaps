@@ -1,0 +1,27 @@
+services:
+  supportops:
+    image: ${SUPPORTOPS_IMAGE:-supportops:local}
+    build: .
+    env_file:
+      - path: ${SUPPORTOPS_ENV_FILE:-.env}
+        required: false
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: "3000"
+      DATABASE_PATH: /var/lib/supportops/supportops.db
+      APP_ADMIN_HOST: ${APP_ADMIN_HOST:?Domaine administrateur requis}
+      TOTP_KEY_FILE: /run/secrets/totp_key
+    secrets: [totp_key]
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ${SUPPORTOPS_DATA_PATH:?Répertoire persistant requis}:/var/lib/supportops
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    restart: unless-stopped
+secrets:
+  totp_key:
+    file: ${SUPPORTOPS_TOTP_KEY_FILE:?Fichier TOTP requis}

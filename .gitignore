@@ -1,0 +1,7 @@
+/bin/
+/var/
+.env
+node_modules/
+coverage.out
+/test-results/
+/playwright-report/

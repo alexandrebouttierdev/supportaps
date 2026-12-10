@@ -1,0 +1,49 @@
+{{define "application_settings"}}{{template "head"}}
+<a href="/admin">Tableau de bord</a>
+<h1>{{.App.Name}}</h1>
+<section><h2>Portail</h2>
+<form action="/admin/applications/{{.App.ID}}/settings" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Nom<input name="name" required maxlength="100" value="{{.App.Name}}"></label>
+<label>Description<textarea name="description" maxlength="2000">{{.Brand.Description}}</textarea></label>
+<label>Couleur principale<input type="color" name="primary_color" value="{{.Brand.PrimaryColor}}"></label>
+<label>Couleur secondaire<input type="color" name="secondary_color" value="{{.Brand.SecondaryColor}}"></label>
+<label><input name="notify_customer" type="checkbox" value="1" {{if .Brand.NotifyCustomer}}checked{{end}}> Envoyer les notifications de suivi du ticket</label><button name="action" value="save">Enregistrer le portail</button>
+</form>
+<form action="/admin/applications/{{.App.ID}}/branding" method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Image à remplacer<select name="kind"><option value="logo">Logo</option><option value="favicon">Favicon</option></select></label>
+<label>Fichier PNG, JPEG ou WebP, 256 Kio maximum<input type="file" name="image" required accept="image/png,image/jpeg,image/webp"></label>
+<button>Enregistrer l’image</button>
+</form></section>
+<section><h2>Domaines</h2>
+<ul>{{range .Domains}}<li>{{.Host}}{{if .IsPrimary}} · Principal{{else}}
+<form action="/admin/applications/{{$.App.ID}}/settings" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="host" value="{{.Host}}"><button name="action" value="primary-domain">Définir comme domaine principal</button></form>
+{{end}}</li>{{end}}</ul></section>
+
+<section><h2>Catégories et étiquettes</h2><ul>{{range .Categories}}<li>{{.Label}} · {{.Slug}} · Catégorie</li>{{end}}{{range .Labels}}<li>{{.Label}} · {{.Slug}} · Étiquette</li>{{end}}</ul>
+<form action="/admin/applications/{{.App.ID}}/taxonomy" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Type<select name="kind"><option value="category">Catégorie</option><option value="label">Étiquette</option></select></label>
+<label>Identifiant<input name="slug" required maxlength="40" pattern="[a-z][a-z0-9-]{0,39}"></label>
+<label>Libellé<input name="label" required maxlength="100"></label><button>Enregistrer</button></form></section>
+<section><h2>Réponses prédéfinies</h2><ul>{{range .Responses}}<li>{{.Title}}</li>{{else}}<li>Aucune réponse prédéfinie.</li>{{end}}</ul>
+<form action="/admin/applications/{{.App.ID}}/responses" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Titre<input name="title" required maxlength="100"></label><label>Texte<textarea name="body" required maxlength="10000"></textarea></label>
+<button>Enregistrer la réponse</button></form></section>
+{{if .MailEnabled}}<section><h2>SMTP</h2>
+{{if .OverrideEnabled}}<form action="/admin/applications/{{.App.ID}}/smtp" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Adresse autorisée avec port<input name="address" placeholder="mail.example.org:465" value="{{.SMTP.Address}}" required></label>
+<label>Transport<select name="mode"><option value="implicit">TLS implicite</option><option value="starttls" {{if eq .SMTP.Mode "starttls"}}selected{{end}}>STARTTLS obligatoire</option></select></label>
+<label>Expéditeur<input type="email" name="from" value="{{.SMTP.From}}" required></label><label>Nom expéditeur<input name="name" value="{{.SMTP.Name}}"></label>
+<label>Adresse de réponse<input type="email" name="reply_to" value="{{.SMTP.ReplyTo}}"></label>
+<label>Identifiant SMTP<input name="username" value="{{.SMTP.Username}}" autocomplete="off"></label>
+<label>Mot de passe SMTP<input name="password" type="password" autocomplete="new-password"></label>
+<button name="action" value="save">Enregistrer la surcharge</button></form>{{end}}
+<form action="/admin/applications/{{.App.ID}}/smtp" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<button name="action" value="test">Tester cet expéditeur</button>{{if .SMTP.Address}}<button name="action" value="reset">Revenir au SMTP global</button>{{end}}</form></section>{{end}}
+<section><h2>Archivage</h2><form action="/admin/applications/{{.App.ID}}/settings" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+{{if .Brand.ArchivedAt}}<button name="action" value="unarchive">Sortir de l’archive</button>{{else}}
+<label><input required name="confirm" type="checkbox" value="1"> Confirmer la fermeture du portail et de l’accès API</label><button name="action" value="archive">Archiver l’application</button>{{end}}
+</form></section>
+{{template "foot"}}{{end}}

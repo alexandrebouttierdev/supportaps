@@ -1,0 +1,24 @@
+name: Construction et analyse de l’image
+on:
+  push:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: docker run --rm -i hadolint/hadolint:v2.16.1 < Dockerfile
+      - run: docker build -t supportops:ci .
+      - name: Vérifier le démarrage et le redémarrage en production
+        run: make docker-smoke IMAGE=supportops:ci
+      - name: Analyse du système de fichiers et des configurations
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs             --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 /src
+      - name: Analyser l’image construite
+        run: |
+          docker save supportops:ci -o "$RUNNER_TEMP/supportops-image.tar"
+          docker run --rm -v "$RUNNER_TEMP:/scan:ro" aquasec/trivy:0.77.0 image             --input /scan/supportops-image.tar --severity HIGH,CRITICAL --exit-code 1

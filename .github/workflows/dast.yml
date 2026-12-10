@@ -1,0 +1,35 @@
+name: Contrôle HTTP passif
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  passive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+      - name: Démarrer une instance jetable et contrôler les réponses
+        run: |
+          export SUPPORTOPS_TEST_PASSWORD
+          SUPPORTOPS_TEST_PASSWORD=$(openssl rand -base64 24)
+          sh scripts/e2e-server.sh &
+          server_pid=$!
+          trap 'kill -TERM "$server_pid" 2>/dev/null || true' EXIT
+          for n in {1..100}; do
+            if curl -fsS http://127.0.0.1:3100/ready >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3100/ready >/dev/null
+          reports="$RUNNER_TEMP/zap"
+          mkdir -m 0777 "$reports"
+          docker run --rm --network host -v "$reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1             zap-baseline.py -t http://127.0.0.1:3100/admin/login -r zap.html -J zap.json -m 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: zap
+          path: ${{ runner.temp }}/zap

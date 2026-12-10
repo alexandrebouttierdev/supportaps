@@ -1,0 +1,43 @@
+{{define "accounts"}}{{template "head"}}
+<a href="/admin">Tableau de bord</a>
+<h1>Administrateurs</h1>
+{{range .Accounts}}
+<section>
+<h2>{{.Email}}</h2>
+<p>{{.Role}} · {{.Sessions}} session(s) active(s)</p>
+{{if or (eq .Role "agent") (eq .Role "reader")}}
+<p>Applications : {{range index $.Assigned .ID}}{{.}} · {{else}}aucune{{end}}</p>
+<form action="/admin/administrators/{{.ID}}/applications" method="post">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Application<select name="app" required>{{range $.Apps}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+<button name="action" value="grant">Autoriser l’accès</button>
+<button name="action" value="revoke">Retirer l’accès</button>
+</form>
+{{end}}
+<form action="/admin/administrators/{{.ID}}/sessions/revoke" method="post">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<button>Révoquer toutes les sessions</button>
+</form>
+</section>
+{{else}}<p>Aucun compte sur cette page.</p>{{end}}
+<a href="/admin/administrators?page={{.Next}}">Page suivante</a>
+{{template "foot"}}{{end}}
+
+{{define "account"}}{{template "head"}}
+<a href="/admin">Tableau de bord</a>
+<h1>Mon compte</h1>
+<section><h2>Mot de passe</h2>
+<form action="/admin/account/password" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Mot de passe actuel<input name="current_password" type="password" autocomplete="current-password" required></label>
+<label>Nouveau mot de passe<input name="password" type="password" autocomplete="new-password" minlength="14" maxlength="256" required></label>
+<label>Confirmez le nouveau mot de passe<input name="confirm_password" type="password" autocomplete="new-password" minlength="14" maxlength="256" required></label>
+<p>Le changement de mot de passe ferme toutes les sessions de ce compte.</p>
+<button>Modifier le mot de passe</button>
+</form></section>
+<section><h2>Sessions</h2>
+<form action="/admin/sessions/revoke-others" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<button>Fermer les autres sessions</button>
+</form></section>
+{{template "foot"}}{{end}}

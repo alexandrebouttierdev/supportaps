@@ -1,0 +1,111 @@
+name: Publication signée
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+  security:
+    uses: ./.github/workflows/security.yml
+  secrets:
+    uses: ./.github/workflows/secret-scanning.yml
+  docker:
+    uses: ./.github/workflows/docker.yml
+  build:
+    needs: [tests, security, secrets, docker]
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ github.ref_name }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Compiler et analyser chaque architecture
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          make assets
+          mkdir artifacts
+          CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -X main.version=$VERSION -linkmode external -extldflags -static" \
+            -tags sqlite_omit_load_extension,netgo,osusergo -o "artifacts/supportops-linux-$ARCH" ./cmd/supportops
+          make docker-package "BINARY=artifacts/supportops-linux-$ARCH" "IMAGE=supportops:release-$ARCH"
+          make docker-smoke "IMAGE=supportops:release-$ARCH"
+          sh scripts/systemd-smoke.sh "artifacts/supportops-linux-$ARCH"
+          docker save "supportops:release-$ARCH" -o "artifacts/image-$ARCH.tar"
+          docker run --rm -v "$PWD/artifacts:/scan:ro" aquasec/trivy:0.77.0 image \
+            --input "/scan/image-$ARCH.tar" --severity HIGH,CRITICAL --exit-code 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: build-${{ matrix.arch }}
+          path: artifacts
+          retention-days: 2
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    env:
+      VERSION: ${{ github.ref_name }}
+      REPOSITORY: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: build-*
+          path: distribution
+          merge-multiple: true
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+      - name: Installer les outils de publication
+        run: |
+          go install github.com/anchore/syft/cmd/syft@v1.57.2
+          go install github.com/sigstore/cosign/v3/cmd/cosign@v3.1.6
+      - name: Inventorier et signer les artefacts vérifiés
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cp deployments/systemd/supportops.service distribution/
+          cd distribution
+          for arch in amd64 arm64; do
+            syft scan "supportops-linux-$arch" -o "spdx-json=binary-$arch.spdx.json"
+            syft scan "docker-archive:image-$arch.tar" -o "spdx-json=image-$arch.spdx.json"
+          done
+          sha256sum supportops-linux-* supportops.service *.spdx.json > SHA256SUMS
+          for artifact in supportops-linux-* *.spdx.json SHA256SUMS; do
+            cosign sign-blob --yes --bundle "$artifact.sigstore.json" "$artifact"
+          done
+      - name: Publier les images et signer le manifeste
+        env:
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          for arch in amd64 arm64; do
+            docker load -i "distribution/image-$arch.tar"
+            docker tag "supportops:release-$arch" "$image:$VERSION-$arch"
+            docker push "$image:$VERSION-$arch"
+          done
+          docker buildx imagetools create -t "$image:$VERSION" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
+          digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          cosign sign --yes "$image@$digest"
+      - name: Créer la release GitHub
+        working-directory: distribution
+        run: gh release create "$VERSION" --verify-tag --generate-notes --repo "$REPOSITORY" supportops-linux-* supportops.service *.spdx.json *.spdx.json.sigstore.json SHA256SUMS SHA256SUMS.sigstore.json

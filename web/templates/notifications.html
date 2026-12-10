@@ -1,0 +1,10 @@
+{{define "notifications"}}{{template "head"}}
+<a href="/admin">Tableau de bord</a><h1>Notifications</h1>
+{{if .Configured}}<form action="/admin/notifications/test" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Envoyer un email de test à mon adresse</button></form>
+{{else}}<p>Le serveur SMTP n’est pas configuré.</p>{{end}}
+<ul>{{range .Rows}}<li>
+<strong>{{.Subject}}</strong> · {{if eq .State "sent"}}Envoyé{{else if eq .State "failed"}}Échec{{else}}En attente{{end}} · {{.Attempts}} tentative(s)
+{{if and .CanRetry $.Configured}}<form action="/admin/notifications/{{.ID}}/retry" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button>Relancer l’envoi</button></form>{{end}}</li>
+{{else}}<li>Aucun envoi dans cette page.</li>{{end}}</ul>
+<a href="/admin/notifications?page={{.Next}}">Page suivante</a>
+{{template "foot"}}{{end}}

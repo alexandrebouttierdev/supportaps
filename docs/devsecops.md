@@ -1,0 +1,32 @@
+# DevSecOps
+
+Les workflows CI vérifient les ressources embarquées, les dépendances Go,
+les tests avec le détecteur de courses et le parcours Playwright. Les
+analyses de sécurité sont exécutées sur les runners, dont les rapports
+SARIF ou JSON sont rattachés au job quand l’outil les produit.
+
+| Contrôle | Fonction |
+| --- | --- |
+| Govulncheck et OSV | Dépendances Go, sources et fichiers de verrouillage |
+| Gosec et CodeQL | Analyse statique, avec Gosec disponible indépendamment de CodeQL |
+| Gitleaks | Historique Git complet, secrets masqués dans les rapports |
+| Trivy et Hadolint | Image, configuration, systèmes de fichiers et recette Docker |
+| ZAP | Analyse passive sur une instance de test locale au runner |
+| Syft, SHA-256 et Cosign | SBOM, intégrité des fichiers et signature OIDC |
+
+Trivy retourne une erreur pour les sévérités haute ou critique. Govulncheck
+et OSV peuvent bloquer également d’autres niveaux signalés. Toute exception
+doit être revue avant publication, justifiée, associée à un responsable et
+limitée dans le temps. Les workflows épinglent les actions à un SHA.
+Les outils utilisés comme images de CI portent une version explicite.
+
+Protéger l’environnement GitHub nommé `release` par une validation, limiter
+les tags `v*` aux mainteneurs et activer les alertes Code Scanning lorsque
+le plan du dépôt le permet. Le job de publication dispose des droits
+d’écriture et de l’accès OIDC après les vérifications. Il signe les
+artefacts, la liste des sommes et le manifeste OCI. Les scripts natifs
+valident l’identité GitHub Actions et les sommes avant installation.
+
+Les parcours authentifiés sont vérifiés par Playwright et par les tests HTTP
+Go. Le contrôle passif ZAP vise l’instance jetable et ne reçoit aucun accès
+aux installations déployées.
