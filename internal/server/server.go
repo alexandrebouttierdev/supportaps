@@ -88,6 +88,7 @@ func New(db *gorm.DB, config Config) (*gin.Engine, error) {
 	r.POST("/admin/login", s.login)
 	admin := r.Group("/admin", s.session)
 	admin.GET("", s.dashboard)
+	admin.GET("/applications", requireAppManager, s.dashboard)
 	admin.GET("/administrators", requireSuper, s.accounts)
 	admin.POST("/administrators/:id/applications", requireSuper, s.setAccountAccess)
 	admin.POST("/administrators/:id/sessions/revoke", requireSuper, s.revokeAccountSessions)
@@ -198,6 +199,8 @@ func withShell(c *gin.Context, data gin.H) gin.H {
 		"CanWrite":  current.writeTickets(),
 	}
 	data["Path"] = c.Request.URL.Path
+	data["TicketSection"] = c.Request.URL.Path == "/admin" || strings.HasPrefix(c.Request.URL.Path, "/admin/tickets/")
+	data["ApplicationSection"] = strings.HasPrefix(c.Request.URL.Path, "/admin/applications")
 	return data
 }
 
@@ -277,7 +280,7 @@ func (s *server) home(c *gin.Context) {
 func (s *server) asset(c *gin.Context) {
 	path := c.Param("name")
 	switch path {
-	case "app.css", "htmx.min.js", "kanban.js", "ticket.js", "theme.js", "favicon.svg":
+	case "app.css", "premium.css", "htmx.min.js", "kanban.js", "ticket.js", "theme.js", "favicon.svg":
 	default:
 		fail(c, 404, "Ressource introuvable.")
 		return
@@ -289,7 +292,7 @@ func (s *server) asset(c *gin.Context) {
 	}
 	mime := "text/javascript; charset=utf-8"
 	switch path {
-	case "app.css":
+	case "app.css", "premium.css":
 		mime = "text/css; charset=utf-8"
 	case "favicon.svg":
 		mime = "image/svg+xml"

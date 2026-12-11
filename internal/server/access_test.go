@@ -57,6 +57,9 @@ func TestStaffRolesAndApplications(t *testing.T) {
 		if code, _ := get(role, "/admin/kanban?app=2"); code != 404 {
 			t.Fatalf("%s voit un autre kanban : %d", role, code)
 		}
+		if code, _ := get(role, "/admin/applications"); code != 403 {
+			t.Fatalf("%s accède à la gestion des applications : %d", role, code)
+		}
 		if code, _ := get(role, "/admin/administrators"); code != 403 {
 			t.Fatalf("%s accède à la gestion des comptes : %d", role, code)
 		}

@@ -5,8 +5,9 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     await page.locator('input[name="email"]').fill("e2e@example.org");
     await page.locator('input[name="password"]').fill(process.env.SUPPORTOPS_TEST_PASSWORD);
     await page.getByRole("button", { name: /connecter/i }).click();
-    await expect(page.getByRole("heading", { name: "SupportOps", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "File de tickets", exact: true })).toBeVisible();
 
+    await page.getByRole("link", { name: "Applications", exact: true }).click();
     const app = page.locator('form[action="/admin/applications"]');
     await app.locator('input[name="name"]').fill("Support en ligne");
     await app.locator('input[name="slug"]').fill("support-en-ligne");
@@ -14,11 +15,12 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     await app.locator('input[name="host"]').fill("portail.example.org");
     await app.getByRole("button").click();
 
+    await page.getByText("Gestion avancée", { exact: true }).click();
     const apiKeyForm = page.locator('form[action$="/key"]');
     await apiKeyForm.locator("select").selectOption("read,write");
     await apiKeyForm.getByRole("button").click();
     const key = (await page.locator("code").innerText()).trim();
-    await expect(page.getByRole("link", { name: /tableau de bord/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /file de tickets/i })).toBeVisible();
 
     const created = await request.post("/api/v1/tickets", {
         headers: { Authorization: "Bearer " + key, "Idempotency-Key": "parcours-navigateur" },
@@ -36,7 +38,7 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
         data: { message: "Informations du client" },
     })).status()).toBe(201);
 
-    await page.getByRole("link", { name: /tableau de bord/i }).click();
+    await page.getByRole("link", { name: /file de tickets/i }).click();
     await page.getByRole("link", { name: /Synchronisation/ }).click();
     await expect(page.getByText("Informations du client")).toBeVisible();
     await page.locator('textarea[name="message"]').fill("Note privée Playwright");

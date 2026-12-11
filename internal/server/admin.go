@@ -265,6 +265,10 @@ func (s *server) dashboard(c *gin.Context) {
 			return
 		}
 	}
+	if c.Request.URL.Path == "/admin/applications" {
+		c.HTML(200, "applications_overview", withShell(c, gin.H{"Apps": apps, "Keys": keys, "CanManage": current.manageApplications(), "CSRF": current.CSRF, "Next": page(c) + 1, "HasNext": len(apps) == 50 || len(keys) == 50}))
+		return
+	}
 	var rows []struct {
 		ID, Number, Kind, Subject, Status, Priority string
 		ApplicationID                               int64
@@ -319,13 +323,18 @@ func (s *server) dashboard(c *gin.Context) {
 	}
 	values := c.Request.URL.Query()
 	values.Set("page", strconv.Itoa(page(c)+1))
+	hasNext := int64(page(c))*50+int64(len(rows)) < stats.Total
+	previous := c.Request.URL.Query()
+	if page(c) > 0 {
+		previous.Set("page", strconv.Itoa(page(c)-1))
+	}
 	rate := 0.0
 	if stats.Total > 0 {
 		rate = 100 * float64(stats.Resolved+stats.Closed) / float64(stats.Total)
 	}
 	c.HTML(200, "dashboard", withShell(c, gin.H{"Apps": apps, "Keys": keys, "Tickets": rows, "Stats": stats, "Filters": filters, "Upcoming": upcoming, "Breakdown": breakdown,
 		"Rate": strconv.FormatFloat(rate, 'f', 1, 64), "FirstReply": averageHours(stats.FirstReplySeconds), "Resolution": averageHours(stats.ResolutionSeconds),
-		"CSRF": current.CSRF, "NextQuery": values.Encode(), "CanManage": current.manageApplications(), "CanWrite": current.writeTickets(), "CanGrant": current.Role == "super"}))
+		"CSRF": current.CSRF, "NextQuery": values.Encode(), "HasNext": hasNext, "HasPrevious": page(c) > 0, "PreviousQuery": previous.Encode(), "CanManage": current.manageApplications(), "CanWrite": current.writeTickets(), "CanGrant": current.Role == "super"}))
 
 }
 
@@ -355,7 +364,7 @@ func (s *server) newApplication(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) newKey(c *gin.Context) {
@@ -390,7 +399,7 @@ func (s *server) revokeKey(c *gin.Context) {
 		result(c, gorm.ErrRecordNotFound)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) newTicket(c *gin.Context) {
@@ -514,7 +523,7 @@ func (s *server) addDomain(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) setApplicationActive(c *gin.Context) {
@@ -538,7 +547,7 @@ func (s *server) setApplicationActive(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func auditAdmin(tx *gorm.DB, c *gin.Context, action, target string) error {
