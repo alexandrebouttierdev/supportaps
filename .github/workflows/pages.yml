@@ -3,6 +3,10 @@ name: Page
 # Publie le dossier site/ sur GitHub Pages. La page est statique : aucun
 # assemblage, le dossier part tel quel. Dans les réglages du dépôt, la source
 # Pages doit être « GitHub Actions ».
+#
+# L’envoi et la publication sont deux jobs. L’archive n’apparaît de façon
+# fiable dans la liste des artefacts qu’une fois le job d’envoi terminé.
+# Dans le même job, la publication peut démarrer trop tôt et n’en voir aucun.
 on:
   push:
     branches: ["validation/production"]
@@ -21,17 +25,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
