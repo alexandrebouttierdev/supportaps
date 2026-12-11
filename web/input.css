@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @source "./templates";
+/* La page de présentation ne doit pas élargir la feuille de l’application. */
+@source not "../site";
 @layer base {
   body { @apply bg-slate-100 text-slate-950 dark:bg-slate-950 dark:text-slate-100; }
   h1 { @apply text-3xl font-bold; }
