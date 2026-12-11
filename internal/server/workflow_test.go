@@ -60,8 +60,12 @@ func TestWorkflowResolutionAndScheduler(t *testing.T) {
 	submit("details", url.Values{"priority": {"HIGH"}, "category": {"bug"}, "assigned_to": {"1"}}, 303)
 	submit("checklist", url.Values{"content": {"Réparer la synchronisation"}}, 303)
 	view := request(engine, "GET", host, "/admin/tickets/"+internal.ID+"?app=1", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value})
-	if view.Code != 200 || !strings.Contains(view.Body.String(), "Réparer la synchronisation") || !strings.Contains(view.Body.String(), "Enregistrer le suivi") {
+	if view.Code != 200 || !strings.Contains(view.Body.String(), "Réparer la synchronisation") || strings.Contains(view.Body.String(), "Enregistrer le suivi") {
 		t.Fatal(view.Code, "vue du ticket incomplète")
+	}
+	edit := request(engine, "GET", host, "/admin/tickets/"+internal.ID+"/edit?app=1", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value})
+	if edit.Code != 200 || !strings.Contains(edit.Body.String(), "Enregistrer le suivi") || !strings.Contains(edit.Body.String(), "Réparer la synchronisation") {
+		t.Fatal(edit.Code, "page de modification incomplète")
 	}
 	submit("link", url.Values{"other": {elsewhere.Number}}, 404)
 	submit("link", url.Values{"other": {client.Number}}, 303)

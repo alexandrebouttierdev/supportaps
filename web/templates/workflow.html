@@ -1,7 +1,6 @@
 {{define "workflow_action"}}/admin/tickets/{{.Ticket.ID}}/workflow?app={{.App}}{{end}}
 {{define "ticket_workflow"}}
 <section class="panel"><h2>Suivi</h2>
-<p class="muted">Priorité : {{priorityLabel .Ticket.Priority}} · Catégorie : {{.Ticket.Category}}{{if .Due}} · Échéance : {{.Due}} {{.Location}}{{end}}</p>
 {{if .CanWrite}}
 <form class="form" action="{{template "workflow_action" .}}" method="post">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -28,7 +27,7 @@
 </form>{{end}}</section>
 
 {{if eq .Ticket.Kind "internal"}}
-<section class="panel"><h2>Checklist</h2><ul class="checklist">{{range .Checklist}}<li><span>{{if .Completed}}Terminé{{else}}À faire{{end}} · {{.Content}}</span>
+<section class="panel"><h2>Checklist</h2><ul class="checklist">{{range .Checklist}}<li><span>{{if .Completed}}Terminé{{else}}À faire{{end}}</span> {{.Content}}
 {{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="item" value="{{.ID}}"><input type="hidden" name="completed" value="{{if .Completed}}0{{else}}1{{end}}"><button type="submit" class="btn-ghost btn-small" name="action" value="checklist">{{if .Completed}}Rouvrir l’étape{{else}}Terminer l’étape{{end}}</button></form>{{end}}</li>{{else}}<li class="empty">Aucune étape.</li>{{end}}</ul>
 {{if .CanWrite}}
 <form class="form" action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Nouvelle étape<input name="content" required maxlength="250"></label><button type="submit" name="action" value="checklist">Ajouter une étape</button></form>
@@ -38,15 +37,18 @@
 <section class="panel"><h2>Étiquettes</h2><ul class="plain">{{range .Labels}}<li><span>{{.Label}}</span>{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="label" value="{{.Slug}}"><button type="submit" class="btn-ghost btn-small" name="action" value="unlabel">Retirer</button></form>{{end}}</li>{{else}}<li class="empty">Aucune étiquette.</li>{{end}}</ul>
 {{if and .CanWrite .AvailableLabels}}<form class="form-inline" action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Étiquette<select name="label">{{range .AvailableLabels}}<option value="{{.Slug}}">{{.Label}}</option>{{end}}</select></label><button type="submit" name="action" value="label">Ajouter</button></form>{{end}}</section>
 
-<section class="panel"><h2>Tickets associés</h2><ul class="plain">{{range .Linked}}<li><a href="/admin/tickets/{{.ID}}?app={{$.App}}">{{.Number}} · {{.Subject}}</a>{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="other" value="{{.ID}}"><button type="submit" class="btn-ghost btn-small" name="action" value="unlink">Retirer le lien</button></form>{{end}}</li>{{else}}<li class="empty">Aucun ticket associé.</li>{{end}}</ul>
+<section class="panel"><h2>Tickets associés</h2><ul class="plain">{{range .Linked}}<li><a href="/admin/tickets/{{.ID}}?app={{$.App}}">{{.Number}} {{.Subject}}</a>{{if $.CanWrite}}<form action="{{template "workflow_action" $}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="other" value="{{.ID}}"><button type="submit" class="btn-ghost btn-small" name="action" value="unlink">Retirer le lien</button></form>{{end}}</li>{{else}}<li class="empty">Aucun ticket associé.</li>{{end}}</ul>
 {{if .CanWrite}}
 <form class="form" action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Référence du ticket à associer<input name="other" required></label><button type="submit" name="action" value="link">Associer le ticket</button></form>
 {{if and (eq .Ticket.Kind "internal") (or (eq .Ticket.Status "RESOLVED") (eq .Ticket.Status "CLOSED"))}}
 <form class="form" action="{{template "workflow_action" .}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="choice"><input required name="confirm" type="checkbox" value="1"> Confirmer la résolution de 100 tickets clients associés au maximum</label><label class="choice"><input name="notify" type="checkbox" value="1"> Notifier les clients</label><button type="submit" name="action" value="resolve-linked">Résoudre les tickets clients</button></form>
 {{end}}{{end}}</section>
-<section class="panel"><h2>Historique des statuts</h2><ul class="timeline">{{range .History}}<li>{{template "status_badge" .PreviousStatus}} <span aria-hidden="true">→</span> {{template "status_badge" .Status}}</li>{{else}}<li class="empty">Aucun changement.</li>{{end}}</ul></section>
+{{end}}
+
+{{define "ticket_history"}}
+<section class="panel"><h2>Historique des statuts</h2><ul class="timeline">{{range .History}}<li>{{template "status_badge" .PreviousStatus}} <span class="muted">vers</span> {{template "status_badge" .Status}}</li>{{else}}<li class="empty">Aucun changement.</li>{{end}}</ul></section>
 {{end}}
 
 {{define "reminders"}}{{template "head" .}}<p class="back"><a href="/admin">Retour à la file</a></p><h1>Mes rappels</h1>
-<div class="table-wrap"><table class="data"><thead><tr><th>Ticket</th><th>Échéance</th><th>État</th></tr></thead><tbody>{{range .Reminders}}<tr><td><a href="/admin/tickets/{{.TicketID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a></td><td>{{.DisplayTime}}</td><td>{{if .DeliveredAt}}Échu{{else}}À venir{{end}}</td></tr>{{else}}<tr><td class="empty" colspan="3">Aucun rappel.</td></tr>{{end}}</tbody></table></div>
+<div class="table-wrap"><table class="data"><thead><tr><th>Ticket</th><th>Échéance</th><th>État</th></tr></thead><tbody>{{range .Reminders}}<tr><td><a href="/admin/tickets/{{.TicketID}}?app={{.ApplicationID}}">{{.Number}} {{.Subject}}</a></td><td>{{.DisplayTime}}</td><td>{{if .DeliveredAt}}Échu{{else}}À venir{{end}}</td></tr>{{else}}<tr><td class="empty" colspan="3">Aucun rappel.</td></tr>{{end}}</tbody></table></div>
 {{template "foot" .}}{{end}}

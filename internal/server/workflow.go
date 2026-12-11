@@ -77,7 +77,7 @@ func (s *server) ticketWorkflow(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin/tickets/"+ticket.ID+"?app="+strconv.FormatInt(scope.ApplicationID, 10))
+	c.Redirect(303, staffTicketPath(ticket.ID, scope.ApplicationID, true))
 }
 
 func (s *server) reminders(c *gin.Context) {

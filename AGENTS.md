@@ -11,3 +11,7 @@ secrets, et conserver les notes internes hors des projections publiques.
 Exécuter gofmt, go vet, go test et go test -race avant de livrer. Mesurer
 les coûts mémoire et CPU avant d'augmenter le nombre de workers ou
 d'introduire une dépendance lourde.
+
+## Gestion Git
+
+Travailler directement sur la branche `dev`. Ne pas créer de nouvelle branche pour les modifications courantes.

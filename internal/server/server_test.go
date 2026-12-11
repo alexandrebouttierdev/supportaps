@@ -90,7 +90,7 @@ func TestThemeShell(t *testing.T) {
 	cookie := staffCookie(t, db, "admin.example.org", csrf)
 	dashboard := request(engine, "GET", "admin.example.org", "/admin", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value, "Accept": "text/html"})
 	page := dashboard.Body.String()
-	if dashboard.Code != 200 || strings.Count(page, "<span>File de tickets</span>") != 1 || !strings.Contains(page, "<h1>File de tickets</h1>") || !strings.Contains(page, "Aucun ticket.") {
+	if dashboard.Code != 200 || strings.Count(page, "<span>File de tickets</span>") != 1 || !strings.Contains(page, "<h1>File de tickets</h1>") || !strings.Contains(page, "Aucun ticket.") || strings.Contains(page, `action="/admin/tickets" method="post"`) {
 		t.Fatal(dashboard.Code, "file incomplète")
 	}
 }

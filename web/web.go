@@ -16,6 +16,7 @@ func Templates() (*template.Template, error) {
 		"statusLabel":   statusLabel,
 		"priorityLabel": priorityLabel,
 		"roleLabel":     roleLabel,
+		"hasPrefix":     strings.HasPrefix,
 	}).ParseFS(files, "templates/*.html")
 }
 

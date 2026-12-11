@@ -180,3 +180,15 @@ table.data a {font-weight:550}
 .workspace :is(.status-CLOSED,.priority-LOW) {color:var(--muted);background:var(--surface-muted)}
 .workspace :is(.status-REOPENED,.priority-CRITICAL) {color:var(--so-critical);background:color-mix(in srgb,var(--so-critical) 12%,transparent)}
 .workspace main>h1 {margin-bottom:20px}
+
+/* Police locale et écrans dédiés de traitement des tickets. */
+@font-face {font-family:"Public Sans";src:url("/assets/public-sans.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+body {font-family:"Public Sans",system-ui,sans-serif}
+.record-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.so-ticket-composer {max-width:820px}
+.facts {margin:0 0 16px}
+.facts div {display:grid;grid-template-columns:minmax(85px,1fr) minmax(0,1.3fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.facts dt {color:var(--muted);font-size:12px}
+.facts dd {margin:0;overflow-wrap:anywhere;font-size:13px;font-weight:550}
+.file-picker span {display:none}
+.so-ticket-composer .so-form-grid label:has(input[name="subject"]) {grid-column:1/-1}

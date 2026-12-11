@@ -243,6 +243,19 @@ func (s *server) logout(c *gin.Context) {
 	c.Redirect(303, "/admin/login")
 }
 
+// visibleApplications liste les applications du périmètre, avec leur domaine principal.
+func (s *server) visibleApplications(c *gin.Context, offset int) ([]application, error) {
+	var apps []application
+	current := currentSession(c)
+	db := s.db.WithContext(c.Request.Context())
+	query := db.Table("applications a").Select("a.*,d.host").Joins("JOIN application_domains d ON d.application_id=a.id AND d.is_primary=1")
+	if !current.manageApplications() {
+		query = query.Where("a.id IN (?)", applicationAccess(db, current.AdministratorID))
+	}
+	err := query.Order("a.id").Limit(50).Offset(offset).Find(&apps).Error
+	return apps, err
+}
+
 func (s *server) dashboard(c *gin.Context) {
 	var apps []application
 	current := currentSession(c)
@@ -346,6 +359,17 @@ func (s *server) dashboard(c *gin.Context) {
 
 }
 
+// newTicketForm affiche la création sur sa propre page.
+func (s *server) newTicketForm(c *gin.Context) {
+	apps, err := s.visibleApplications(c, 0)
+	if err != nil {
+		result(c, err)
+		return
+	}
+	current := currentSession(c)
+	c.HTML(200, "ticket_new", withShell(c, gin.H{"Apps": apps, "CSRF": current.CSRF, "Title": "Nouveau ticket", "CanManage": current.manageApplications()}))
+}
+
 func (s *server) newApplication(c *gin.Context) {
 	name := strings.TrimSpace(c.PostForm("name"))
 	slug, prefix := c.PostForm("slug"), c.PostForm("prefix")
@@ -424,60 +448,89 @@ func (s *server) newTicket(c *gin.Context) {
 	c.Redirect(303, "/admin/tickets/"+ticket.ID+"?app="+strconv.FormatInt(scope.ApplicationID, 10))
 }
 
-func (s *server) staffTicket(c *gin.Context) {
+func staffTicketPath(id string, app int64, edit bool) string {
+	path := "/admin/tickets/" + id
+	if edit {
+		path += "/edit"
+	}
+	return path + "?app=" + strconv.FormatInt(app, 10)
+}
+
+// ticketView charge les données communes à la fiche et à la modification.
+func (s *server) ticketView(c *gin.Context) (gin.H, bool) {
 	scope, ok := s.staffScope(c)
 	if !ok {
-		return
+		return nil, false
 	}
 	ticket, err := s.tickets.Get(c.Request.Context(), scope, c.Param("id"))
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	messages, err := s.tickets.Messages(c.Request.Context(), scope, ticket.ID, page(c))
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	files, err := s.listAttachments(c, scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	checklist, history, linked, err := s.tickets.Workflow(c.Request.Context(), scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	assignees, err := s.tickets.Assignees(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
-	var due string
+	var due, dueDisplay string
 	var assigned int64
 	if ticket.AssignedTo != nil {
 		assigned = *ticket.AssignedTo
 	}
 	if ticket.DueAt != nil {
-		due = time.Unix(*ticket.DueAt, 0).In(s.config.Location).Format(formTimeLayout)
+		local := time.Unix(*ticket.DueAt, 0).In(s.config.Location)
+		due = local.Format(formTimeLayout)
+		dueDisplay = local.Format("02/01/2006 15:04")
 	}
 	categories, availableLabels, err := s.tickets.Taxonomy(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	labels, err := s.tickets.Labels(c.Request.Context(), scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	responses, err := s.tickets.Responses(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
+		return nil, false
+	}
+	return withShell(c, gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "DueDisplay": dueDisplay, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()}), true
+}
+
+func (s *server) staffTicket(c *gin.Context) {
+	data, ok := s.ticketView(c)
+	if !ok {
 		return
 	}
-	c.HTML(200, "ticket", withShell(c, gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()}))
+	data["Title"] = data["Ticket"].(tickets.Ticket).Number
+	c.HTML(200, "ticket", data)
+}
+
+func (s *server) editTicket(c *gin.Context) {
+	data, ok := s.ticketView(c)
+	if !ok {
+		return
+	}
+	data["Title"] = "Modifier " + data["Ticket"].(tickets.Ticket).Number
+	c.HTML(200, "ticket_edit", data)
 }
 
 func (s *server) staffReply(c *gin.Context) {
@@ -503,7 +556,7 @@ func (s *server) staffStatus(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin/tickets/"+c.Param("id")+"?app="+strconv.FormatInt(scope.ApplicationID, 10))
+	c.Redirect(303, staffTicketPath(c.Param("id"), scope.ApplicationID, c.PostForm("return") == "edit"))
 }
 
 func (s *server) addDomain(c *gin.Context) {
