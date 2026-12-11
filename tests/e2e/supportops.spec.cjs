@@ -1,6 +1,8 @@
 const { test, expect } = require("@playwright/test");
 
-test("créer une application et traiter un ticket reçu par l’API", async ({ page, request }) => {
+test("créer une application et traiter un ticket reçu par l’API", async ({ page, request }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/admin");
     await page.locator('input[name="email"]').fill("e2e@example.org");
     await page.locator('input[name="password"]').fill(process.env.SUPPORTOPS_TEST_PASSWORD);
@@ -8,6 +10,7 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     await expect(page.getByRole("heading", { name: "File de tickets", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "Applications", exact: true }).click();
+    await page.screenshot({ path: testInfo.outputPath("applications-vides.png"), fullPage: true });
     const app = page.locator('form[action="/admin/applications"]');
     await app.locator('input[name="name"]').fill("Support en ligne");
     await app.locator('input[name="slug"]').fill("support-en-ligne");
@@ -15,6 +18,7 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     await app.locator('input[name="host"]').fill("portail.example.org");
     await app.getByRole("button").click();
 
+    await page.screenshot({ path: testInfo.outputPath("applications-sombre.png"), fullPage: true });
     await page.getByText("Gestion avancée", { exact: true }).click();
     const apiKeyForm = page.locator('form[action$="/key"]');
     await apiKeyForm.locator("select").selectOption("read,write");
@@ -39,6 +43,12 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     })).status()).toBe(201);
 
     await page.getByRole("link", { name: /file de tickets/i }).click();
+    await expect(page.getByText("Support en ligne", { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("file-sombre.png"), fullPage: true });
+    await page.getByRole("button", { name: "Activer le thème clair" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.screenshot({ path: testInfo.outputPath("file-claire.png"), fullPage: true });
+    await page.getByRole("button", { name: "Activer le thème sombre" }).click();
     await page.getByRole("link", { name: /Synchronisation/ }).click();
     await expect(page.getByText("Informations du client")).toBeVisible();
     await page.locator('textarea[name="message"]').fill("Note privée Playwright");
@@ -55,8 +65,11 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     const messages = await request.get(answerPath, { headers: { Authorization: "Bearer " + key } });
     expect(await messages.text()).not.toContain("Note privée Playwright");
 
+    await page.screenshot({ path: testInfo.outputPath("ticket-sombre.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.getByRole("heading", { name: /Synchronisation/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Historique des statuts" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: testInfo.outputPath("ticket-mobile.png"), fullPage: true });
 });

@@ -251,7 +251,11 @@ func (s *server) dashboard(c *gin.Context) {
 	if !current.manageApplications() {
 		applications = applications.Where("a.id IN (?)", applicationAccess(db, current.AdministratorID))
 	}
-	if err := applications.Order("a.id").Limit(50).Offset(page(c) * 50).Find(&apps).Error; err != nil {
+	appPage := 0
+	if c.Request.URL.Path == "/admin/applications" {
+		appPage = page(c)
+	}
+	if err := applications.Order("a.id").Limit(50).Offset(appPage * 50).Find(&apps).Error; err != nil {
 		result(c, err)
 		return
 	}
@@ -259,19 +263,20 @@ func (s *server) dashboard(c *gin.Context) {
 		ID, ApplicationID int64
 		Permissions       string
 	}
-	if current.manageApplications() {
+	if current.manageApplications() && c.Request.URL.Path == "/admin/applications" {
 		if err := db.Table("api_keys").Select("id,application_id,permissions").Where("revoked_at IS NULL").Order("id DESC").Limit(50).Offset(page(c) * 50).Find(&keys).Error; err != nil {
 			result(c, err)
 			return
 		}
 	}
 	if c.Request.URL.Path == "/admin/applications" {
-		c.HTML(200, "applications_overview", withShell(c, gin.H{"Apps": apps, "Keys": keys, "CanManage": current.manageApplications(), "CSRF": current.CSRF, "Next": page(c) + 1, "HasNext": len(apps) == 50 || len(keys) == 50}))
+		c.HTML(200, "applications_overview", withShell(c, gin.H{"Apps": apps, "Keys": keys, "CanManage": current.manageApplications(), "CSRF": current.CSRF, "Next": page(c) + 1, "Previous": page(c) - 1, "HasPrevious": page(c) > 0, "HasNext": len(apps) == 50 || len(keys) == 50}))
 		return
 	}
 	var rows []struct {
 		ID, Number, Kind, Subject, Status, Priority string
-		ApplicationID                               int64
+		ApplicationName, DisplayDate                string
+		ApplicationID, CreatedAt                    int64
 	}
 	ticketQuery := db.Table("tickets")
 	if !current.manageApplications() {
@@ -294,9 +299,12 @@ func (s *server) dashboard(c *gin.Context) {
 	if filters.Sort == "due" {
 		ordering = "(due_at IS NULL),due_at,id"
 	}
-	if err := ticketQuery.Session(&gorm.Session{}).Order(ordering).Limit(50).Offset(page(c) * 50).Find(&rows).Error; err != nil {
+	if err := ticketQuery.Session(&gorm.Session{}).Select("tickets.*, (SELECT name FROM applications WHERE id=tickets.application_id) AS application_name").Order(ordering).Limit(50).Offset(page(c) * 50).Find(&rows).Error; err != nil {
 		result(c, err)
 		return
+	}
+	for index := range rows {
+		rows[index].DisplayDate = time.Unix(rows[index].CreatedAt, 0).In(s.config.Location).Format("02/01/2006")
 	}
 	var upcoming []struct {
 		ID, Number, Subject  string

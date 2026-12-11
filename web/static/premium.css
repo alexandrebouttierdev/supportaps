@@ -159,3 +159,24 @@ table.data a {font-weight:550}
 @media(max-width:767px) {.topbar{height:56px;min-height:56px;padding:0 12px}.sidebar{top:56px;width:min(250px,86vw)}.nav-check:checked~.nav-backdrop{inset:56px 0 0}.workspace main,.portal-main{--pad-x:14px;--pad-y:18px}.page-head{align-items:flex-start;margin-bottom:18px}.stack{gap:14px}.panel{padding:15px}.queue{padding:0}.queue>.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 14px 14px}.queue>.filters>label:first-child{grid-column:1/-1}.so-queue-head{padding:15px 14px}.so-metric{padding:14px}.so-metric dd{font-size:26px}.so-metric p{font-size:11px}.so-form-grid{grid-template-columns:1fr}.so-pager{padding:10px 14px!important}.topbar .theme-toggle{font-size:12px}.so-insights{gap:14px}.topbar-context{display:none}.table-wrap{max-width:100%}}
 @media(max-width:420px) {.topbar .theme-toggle span{font-size:0}.topbar .btn-ghost{font-size:11px;padding-inline:7px}.so-metric{padding:12px}.so-metric dt{font-size:11px}}
 @media(prefers-reduced-motion:reduce) {button,.btn,.theme-toggle{transition:none}}
+
+/* Affinage de la densité et des éléments de navigation. */
+.so-side-account {margin-top:auto;border-top:1px solid var(--border);padding-top:10px}
+.so-table-app {color:var(--text);font-size:12px;min-width:100px}
+.so-table-date {color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.queue .so-batch {max-width:none}
+.queue .so-batch>label:not(.choice) {max-width:320px}
+.queue .so-batch>.choice {max-width:560px}
+.so-apps {background:transparent;border:0;padding:0}
+.so-apps>h2 {border:0;padding:0;margin-bottom:12px}
+.so-apps .so-empty {border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.so-app-grid>li {background:var(--surface)}
+:root[data-theme="dark"] {--accent:#6558d8;--accent-hover:#7064e6}
+@media(prefers-color-scheme:dark) {:root:not([data-theme="light"]){--accent:#6558d8;--accent-hover:#7064e6}}
+.workspace :is(.status-OPEN,.priority-NORMAL,.kind-customer) {color:var(--so-info);background:color-mix(in srgb,var(--so-info) 12%,transparent)}
+.workspace :is(.status-IN_PROGRESS,.status-WAITING_INTERNAL) {color:var(--link);background:color-mix(in srgb,var(--link) 12%,transparent)}
+.workspace :is(.status-WAITING_CUSTOMER,.priority-HIGH) {color:var(--so-warning);background:color-mix(in srgb,var(--so-warning) 12%,transparent)}
+.workspace :is(.status-RESOLVED,.kind-internal) {color:var(--so-positive);background:color-mix(in srgb,var(--so-positive) 12%,transparent)}
+.workspace :is(.status-CLOSED,.priority-LOW) {color:var(--muted);background:var(--surface-muted)}
+.workspace :is(.status-REOPENED,.priority-CRITICAL) {color:var(--so-critical);background:color-mix(in srgb,var(--so-critical) 12%,transparent)}
+.workspace main>h1 {margin-bottom:20px}

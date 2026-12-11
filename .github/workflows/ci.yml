@@ -35,3 +35,4 @@ jobs:
           path: |
             coverage.out
             test-results/playwright.xml
+            test-results/**/*.png
