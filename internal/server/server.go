@@ -97,6 +97,7 @@ func New(db *gorm.DB, config Config) (*gin.Engine, error) {
 	admin.GET("/kanban", s.kanban)
 	admin.POST("/kanban/:id/status", requireTicketWrite, s.kanbanMove)
 	admin.POST("/logout", s.logout)
+	admin.GET("/applications", requireAppManager, s.applicationsPage)
 	admin.POST("/applications", requireAppManager, s.newApplication)
 	admin.GET("/applications/:application/settings", requireAppManager, s.applicationSettings)
 	admin.POST("/applications/:application/settings", requireAppManager, s.saveApplicationSettings)
@@ -108,8 +109,10 @@ func New(db *gorm.DB, config Config) (*gin.Engine, error) {
 	admin.POST("/applications/:application/domain", requireAppManager, s.addDomain)
 	admin.POST("/applications/:application/active", requireAppManager, s.setApplicationActive)
 	admin.POST("/keys/:key/revoke", requireAppManager, s.revokeKey)
+	admin.GET("/tickets/new", requireTicketWrite, s.newTicketForm)
 	admin.POST("/tickets", requireTicketWrite, s.newTicket)
 	admin.POST("/tickets/batch", requireTicketWrite, s.batchTickets)
+	admin.GET("/tickets/:id/edit", requireTicketWrite, s.editTicket)
 	admin.GET("/tickets/:id", s.staffTicket)
 	admin.POST("/tickets/:id/reply", requireTicketWrite, s.staffReply)
 	admin.POST("/tickets/:id/status", requireTicketWrite, s.staffStatus)
@@ -145,7 +148,7 @@ func (s *server) headers(c *gin.Context) {
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Frame-Options", "DENY")
 	c.Header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-	c.Header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+	c.Header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 	c.Header("Cache-Control", "no-store")
 	c.Header("Cross-Origin-Embedder-Policy", "require-corp")
 	c.Header("Cross-Origin-Opener-Policy", "same-origin")
@@ -277,7 +280,7 @@ func (s *server) home(c *gin.Context) {
 func (s *server) asset(c *gin.Context) {
 	path := c.Param("name")
 	switch path {
-	case "app.css", "htmx.min.js", "kanban.js", "ticket.js", "theme.js", "favicon.svg":
+	case "app.css", "htmx.min.js", "kanban.js", "ticket.js", "theme.js", "favicon.svg", "public-sans.woff2":
 	default:
 		fail(c, 404, "Ressource introuvable.")
 		return
@@ -293,6 +296,8 @@ func (s *server) asset(c *gin.Context) {
 		mime = "text/css; charset=utf-8"
 	case "favicon.svg":
 		mime = "image/svg+xml"
+	case "public-sans.woff2":
+		mime = "font/woff2"
 	}
 	c.Data(200, mime, data)
 }

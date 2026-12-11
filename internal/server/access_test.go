@@ -48,8 +48,8 @@ func TestStaffRolesAndApplications(t *testing.T) {
 	}
 	for _, role := range []string{"agent", "reader"} {
 		code, body := get(role, "/admin")
-		if code != 200 || !strings.Contains(body, rows[0].Subject) || strings.Contains(body, rows[1].Subject) {
-			t.Fatalf("%s : tableau de bord mal cloisonné (%d)", role, code)
+		if code != 200 || !strings.Contains(body, rows[0].Subject) || strings.Contains(body, rows[1].Subject) || strings.Contains(body, `action="/admin/applications"`) {
+			t.Fatalf("%s : file mal cloisonnée (%d)", role, code)
 		}
 		if code, _ := get(role, "/admin/tickets/"+rows[1].ID+"?app=2"); code != 404 {
 			t.Fatalf("%s voit un autre tenant : %d", role, code)
@@ -64,6 +64,24 @@ func TestStaffRolesAndApplications(t *testing.T) {
 		if write.Code != 403 {
 			t.Fatalf("%s peut créer une clé API : %d", role, write.Code)
 		}
+	}
+	if code, body := get("agent", "/admin/tickets/new"); code != 200 || !strings.Contains(body, "Créer le ticket") {
+		t.Fatalf("création agent : %d", code)
+	}
+	if code, _ := get("reader", "/admin/tickets/new"); code != 403 {
+		t.Fatalf("lecteur sur la création : %d", code)
+	}
+	if code, body := get("agent", "/admin/tickets/"+rows[0].ID+"/edit?app=1"); code != 200 || !strings.Contains(body, "Enregistrer le suivi") {
+		t.Fatalf("modification agent : %d", code)
+	}
+	if code, _ := get("reader", "/admin/tickets/"+rows[0].ID+"/edit?app=1"); code != 403 {
+		t.Fatalf("lecteur sur la modification : %d", code)
+	}
+	if code, _ := get("agent", "/admin/applications"); code != 403 {
+		t.Fatalf("agent sur les applications : %d", code)
+	}
+	if code, body := get("admin", "/admin/applications"); code != 200 || !strings.Contains(body, "Nouvelle application") {
+		t.Fatalf("applications : %d", code)
 	}
 	target := "/admin/tickets/" + rows[0].ID + "/reply?app=1"
 	fields := url.Values{"csrf": {csrf}, "message": {"Réponse agent"}, "internal": {"1"}}

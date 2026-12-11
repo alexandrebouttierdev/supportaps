@@ -1,5 +1,5 @@
 {{define "application_settings"}}{{template "head" .}}
-<p class="back"><a href="/admin">Retour à la file</a></p>
+<p class="back"><a href="/admin/applications">Retour aux applications</a></p>
 <div class="page-head"><div><p class="kicker">Paramètres</p><h1>{{.App.Name}}</h1></div></div>
 <nav class="section-nav" aria-label="Sections des paramètres">
 <a href="#portail">Portail</a>
@@ -27,11 +27,11 @@
 <button type="submit">Enregistrer l’image</button>
 </form></section>
 <section class="panel" id="domaines"><h2>Domaines</h2>
-<ul class="plain">{{range .Domains}}<li><span>{{.Host}}{{if .IsPrimary}} · Principal{{end}}</span>
+<ul class="plain">{{range .Domains}}<li><span>{{.Host}}{{if .IsPrimary}} <span class="muted">Principal</span>{{end}}</span>
 {{if not .IsPrimary}}<form action="/admin/applications/{{$.App.ID}}/settings" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="host" value="{{.Host}}"><button type="submit" class="btn-ghost btn-small" name="action" value="primary-domain">Définir comme domaine principal</button></form>{{end}}</li>{{end}}</ul></section>
 
 <section class="panel" id="taxonomie"><h2>Catégories et étiquettes</h2>
-<ul class="plain">{{range .Categories}}<li>{{.Label}} · {{.Slug}} · Catégorie</li>{{end}}{{range .Labels}}<li>{{.Label}} · {{.Slug}} · Étiquette</li>{{end}}</ul>
+<ul class="plain">{{range .Categories}}<li><span>{{.Label}}</span> <span class="muted">{{.Slug}}</span> <span class="muted">Catégorie</span></li>{{end}}{{range .Labels}}<li><span>{{.Label}}</span> <span class="muted">{{.Slug}}</span> <span class="muted">Étiquette</span></li>{{end}}</ul>
 <form class="form" action="/admin/applications/{{.App.ID}}/taxonomy" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>Type<select name="kind"><option value="category">Catégorie</option><option value="label">Étiquette</option></select></label>
 <label>Identifiant<input name="slug" required maxlength="40" pattern="[a-z][a-z0-9-]{0,39}"></label>
@@ -57,4 +57,21 @@
 <label class="choice"><input required name="confirm" type="checkbox" value="1"> Confirmer la fermeture du portail et de l’accès API</label><button type="submit" class="btn-danger" name="action" value="archive">Archiver l’application</button>{{end}}
 </form></section>
 </div>
+{{template "foot" .}}{{end}}
+
+{{define "applications_index"}}{{template "head" .}}
+<div class="page-head"><div><h1>Applications</h1><p class="lede">Portails, domaines et clés API.</p></div></div>
+{{if .Apps}}<ul class="roster">{{range .Apps}}<li>
+<div class="roster-head"><h2>{{.Name}}</h2><p class="muted">{{.Host}}</p>{{if .Active}}<span class="state-on">Activée</span>{{else}}<span class="state-off">Désactivée</span>{{end}}</div>
+<p class="page-actions"><a href="/admin/kanban?app={{.ID}}">Kanban</a><a href="/admin/applications/{{.ID}}/settings">Paramètres</a></p>
+<form class="form-inline" action="/admin/applications/{{.ID}}/domain" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label>Domaine supplémentaire<input name="host" required></label><button type="submit">Ajouter le domaine</button></form>
+<form action="/admin/applications/{{.ID}}/active" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" name="active" value="{{if .Active}}0{{else}}1{{end}}">{{if .Active}}Désactiver{{else}}Activer{{end}}</button></form>
+<form class="form-inline" action="/admin/applications/{{.ID}}/key" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label>Permissions<select name="permissions"><option value="read">Lecture</option><option value="read,write">Lecture et écriture</option></select></label><button type="submit">Générer une clé API</button></form>
+</li>{{end}}</ul>{{else}}<p class="empty">Aucune application.</p>{{end}}
+<section class="panel"><h2>Clés API actives</h2>
+{{if .Keys}}<div class="table-wrap"><table class="data"><thead><tr><th>Clé</th><th>Application</th><th>Permissions</th><th>Action</th></tr></thead><tbody>{{range .Keys}}<tr><td class="num">{{.ID}}</td><td class="num">{{.ApplicationID}}</td><td>{{if eq .Permissions "read,write"}}Lecture et écriture{{else if eq .Permissions "read"}}Lecture{{else}}{{.Permissions}}{{end}}</td><td><form action="/admin/keys/{{.ID}}/revoke" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="btn-danger btn-small">Révoquer la clé</button></form></td></tr>{{end}}</tbody></table></div>{{else}}<p class="empty">Aucune clé active.</p>{{end}}
+</section>
+<section class="panel"><h2>Nouvelle application</h2>
+<form class="form" action="/admin/applications" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Nom<input name="name" required maxlength="100"></label><label>Slug<input name="slug" required maxlength="63"></label><label>Préfixe<input name="prefix" required maxlength="10"></label><p class="hint">Le préfixe compose la référence, par exemple LUM-000001.</p><label>Domaine principal<input name="host" required></label><button type="submit">Créer l’application</button></form>
+</section>
 {{template "foot" .}}{{end}}

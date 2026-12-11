@@ -243,27 +243,26 @@ func (s *server) logout(c *gin.Context) {
 	c.Redirect(303, "/admin/login")
 }
 
-func (s *server) dashboard(c *gin.Context) {
+// visibleApplications liste les applications du périmètre, avec leur domaine principal.
+func (s *server) visibleApplications(c *gin.Context, offset int) ([]application, error) {
 	var apps []application
 	current := currentSession(c)
 	db := s.db.WithContext(c.Request.Context())
-	applications := db.Table("applications a").Select("a.*,d.host").Joins("JOIN application_domains d ON d.application_id=a.id AND d.is_primary=1")
+	query := db.Table("applications a").Select("a.*,d.host").Joins("JOIN application_domains d ON d.application_id=a.id AND d.is_primary=1")
 	if !current.manageApplications() {
-		applications = applications.Where("a.id IN (?)", applicationAccess(db, current.AdministratorID))
+		query = query.Where("a.id IN (?)", applicationAccess(db, current.AdministratorID))
 	}
-	if err := applications.Order("a.id").Limit(50).Offset(page(c) * 50).Find(&apps).Error; err != nil {
+	err := query.Order("a.id").Limit(50).Offset(offset).Find(&apps).Error
+	return apps, err
+}
+
+func (s *server) dashboard(c *gin.Context) {
+	current := currentSession(c)
+	db := s.db.WithContext(c.Request.Context())
+	apps, err := s.visibleApplications(c, 0)
+	if err != nil {
 		result(c, err)
 		return
-	}
-	var keys []struct {
-		ID, ApplicationID int64
-		Permissions       string
-	}
-	if current.manageApplications() {
-		if err := db.Table("api_keys").Select("id,application_id,permissions").Where("revoked_at IS NULL").Order("id DESC").Limit(50).Offset(page(c) * 50).Find(&keys).Error; err != nil {
-			result(c, err)
-			return
-		}
 	}
 	var rows []struct {
 		ID, Number, Kind, Subject, Status, Priority string
@@ -323,10 +322,39 @@ func (s *server) dashboard(c *gin.Context) {
 	if stats.Total > 0 {
 		rate = 100 * float64(stats.Resolved+stats.Closed) / float64(stats.Total)
 	}
-	c.HTML(200, "dashboard", withShell(c, gin.H{"Apps": apps, "Keys": keys, "Tickets": rows, "Stats": stats, "Filters": filters, "Upcoming": upcoming, "Breakdown": breakdown,
+	c.HTML(200, "dashboard", withShell(c, gin.H{"Apps": apps, "Tickets": rows, "Stats": stats, "Filters": filters, "Upcoming": upcoming, "Breakdown": breakdown,
 		"Rate": strconv.FormatFloat(rate, 'f', 1, 64), "FirstReply": averageHours(stats.FirstReplySeconds), "Resolution": averageHours(stats.ResolutionSeconds),
-		"CSRF": current.CSRF, "NextQuery": values.Encode(), "CanManage": current.manageApplications(), "CanWrite": current.writeTickets(), "CanGrant": current.Role == "super"}))
+		"CSRF": current.CSRF, "NextQuery": values.Encode(), "CanWrite": current.writeTickets(), "Title": "File"}))
 
+}
+
+// applicationsPage rassemble la gestion des applications, hors de la file.
+func (s *server) applicationsPage(c *gin.Context) {
+	apps, err := s.visibleApplications(c, 0)
+	if err != nil {
+		result(c, err)
+		return
+	}
+	var keys []struct {
+		ID, ApplicationID int64
+		Permissions       string
+	}
+	if err := s.db.WithContext(c.Request.Context()).Table("api_keys").Select("id,application_id,permissions").Where("revoked_at IS NULL").Order("id DESC").Limit(50).Find(&keys).Error; err != nil {
+		result(c, err)
+		return
+	}
+	c.HTML(200, "applications_index", withShell(c, gin.H{"Apps": apps, "Keys": keys, "CSRF": currentSession(c).CSRF, "Title": "Applications"}))
+}
+
+// newTicketForm affiche la création sur sa propre page.
+func (s *server) newTicketForm(c *gin.Context) {
+	apps, err := s.visibleApplications(c, 0)
+	if err != nil {
+		result(c, err)
+		return
+	}
+	current := currentSession(c)
+	c.HTML(200, "ticket_new", withShell(c, gin.H{"Apps": apps, "CSRF": current.CSRF, "Title": "Nouveau ticket", "CanManage": current.manageApplications()}))
 }
 
 func (s *server) newApplication(c *gin.Context) {
@@ -355,7 +383,7 @@ func (s *server) newApplication(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) newKey(c *gin.Context) {
@@ -376,7 +404,7 @@ func (s *server) newKey(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.HTML(201, "key", withShell(c, gin.H{"Secret": token}))
+	c.HTML(201, "key", withShell(c, gin.H{"Secret": token, "Title": "Clé API"}))
 }
 
 func (s *server) revokeKey(c *gin.Context) {
@@ -390,7 +418,7 @@ func (s *server) revokeKey(c *gin.Context) {
 		result(c, gorm.ErrRecordNotFound)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) newTicket(c *gin.Context) {
@@ -407,60 +435,89 @@ func (s *server) newTicket(c *gin.Context) {
 	c.Redirect(303, "/admin/tickets/"+ticket.ID+"?app="+strconv.FormatInt(scope.ApplicationID, 10))
 }
 
-func (s *server) staffTicket(c *gin.Context) {
+func staffTicketPath(id string, app int64, edit bool) string {
+	path := "/admin/tickets/" + id
+	if edit {
+		path += "/edit"
+	}
+	return path + "?app=" + strconv.FormatInt(app, 10)
+}
+
+// ticketView charge les données communes à la fiche et à la modification.
+func (s *server) ticketView(c *gin.Context) (gin.H, bool) {
 	scope, ok := s.staffScope(c)
 	if !ok {
-		return
+		return nil, false
 	}
 	ticket, err := s.tickets.Get(c.Request.Context(), scope, c.Param("id"))
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	messages, err := s.tickets.Messages(c.Request.Context(), scope, ticket.ID, page(c))
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	files, err := s.listAttachments(c, scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	checklist, history, linked, err := s.tickets.Workflow(c.Request.Context(), scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	assignees, err := s.tickets.Assignees(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
-	var due string
+	var due, dueDisplay string
 	var assigned int64
 	if ticket.AssignedTo != nil {
 		assigned = *ticket.AssignedTo
 	}
 	if ticket.DueAt != nil {
-		due = time.Unix(*ticket.DueAt, 0).In(s.config.Location).Format(formTimeLayout)
+		local := time.Unix(*ticket.DueAt, 0).In(s.config.Location)
+		due = local.Format(formTimeLayout)
+		dueDisplay = local.Format("02/01/2006 15:04")
 	}
 	categories, availableLabels, err := s.tickets.Taxonomy(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	labels, err := s.tickets.Labels(c.Request.Context(), scope, ticket.ID)
 	if err != nil {
 		result(c, err)
-		return
+		return nil, false
 	}
 	responses, err := s.tickets.Responses(c.Request.Context(), scope)
 	if err != nil {
 		result(c, err)
+		return nil, false
+	}
+	return withShell(c, gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "DueDisplay": dueDisplay, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()}), true
+}
+
+func (s *server) staffTicket(c *gin.Context) {
+	data, ok := s.ticketView(c)
+	if !ok {
 		return
 	}
-	c.HTML(200, "ticket", withShell(c, gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()}))
+	data["Title"] = data["Ticket"].(tickets.Ticket).Number
+	c.HTML(200, "ticket", data)
+}
+
+func (s *server) editTicket(c *gin.Context) {
+	data, ok := s.ticketView(c)
+	if !ok {
+		return
+	}
+	data["Title"] = "Modifier " + data["Ticket"].(tickets.Ticket).Number
+	c.HTML(200, "ticket_edit", data)
 }
 
 func (s *server) staffReply(c *gin.Context) {
@@ -486,7 +543,7 @@ func (s *server) staffStatus(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin/tickets/"+c.Param("id")+"?app="+strconv.FormatInt(scope.ApplicationID, 10))
+	c.Redirect(303, staffTicketPath(c.Param("id"), scope.ApplicationID, c.PostForm("return") == "edit"))
 }
 
 func (s *server) addDomain(c *gin.Context) {
@@ -514,7 +571,7 @@ func (s *server) addDomain(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func (s *server) setApplicationActive(c *gin.Context) {
@@ -538,7 +595,7 @@ func (s *server) setApplicationActive(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.Redirect(303, "/admin")
+	c.Redirect(303, "/admin/applications")
 }
 
 func auditAdmin(tx *gorm.DB, c *gin.Context, action, target string) error {

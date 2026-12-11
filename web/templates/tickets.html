@@ -1,0 +1,109 @@
+{{define "status_options"}}
+<option value="OPEN" {{if eq .Ticket.Status "OPEN"}}selected{{end}}>Nouveau</option>
+<option value="IN_PROGRESS" {{if eq .Ticket.Status "IN_PROGRESS"}}selected{{end}}>En cours</option>
+<option value="WAITING_CUSTOMER" {{if eq .Ticket.Status "WAITING_CUSTOMER"}}selected{{end}}>En attente du client</option>
+<option value="WAITING_INTERNAL" {{if eq .Ticket.Status "WAITING_INTERNAL"}}selected{{end}}>En attente interne</option>
+<option value="RESOLVED" {{if eq .Ticket.Status "RESOLVED"}}selected{{end}}>Résolu</option>
+<option value="CLOSED" {{if eq .Ticket.Status "CLOSED"}}selected{{end}}>Fermé</option>
+<option value="REOPENED" {{if eq .Ticket.Status "REOPENED"}}selected{{end}}>Rouvert</option>
+{{end}}
+
+{{define "ticket_new"}}{{template "head" .}}
+<header class="record">
+<p class="back"><a href="/admin">Retour à la file</a></p>
+<h1>Nouveau ticket</h1>
+<p class="lede">Le ticket est ouvert dans l’application choisie.</p>
+</header>
+<div class="composer">
+{{if .Apps}}
+<form class="form" action="/admin/tickets" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Application<select name="app" required>{{range .Apps}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+<label>Type<select name="kind"><option value="customer">Support client</option><option value="internal">Interne</option></select></label>
+<label>Email du client<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+<p class="hint">Requis pour un support client.</p>
+<label>Sujet<input name="subject" required maxlength="200"></label>
+<label>Description<textarea name="message" required maxlength="20000"></textarea></label>
+<button type="submit">Créer le ticket</button>
+</form>
+{{else}}
+<p class="empty">Aucune application n’est disponible pour ouvrir un ticket.{{if .CanManage}} <a href="/admin/applications">Créer une application</a>{{end}}</p>
+{{end}}
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "ticket"}}{{template "head" .}}
+<script defer src="/assets/ticket.js"></script>
+<header class="record">
+<p class="back"><a href="/admin">Retour à la file</a></p>
+<div class="record-head">
+<div class="ticket-title">
+<p class="case">{{.Ticket.Number}}</p>
+<h1>{{.Ticket.Subject}}</h1>
+</div>
+<div class="record-actions">
+<div class="meta">{{template "status_badge" .Ticket.Status}}{{template "kind_badge" .Ticket.Kind}}{{template "priority_badge" .Ticket.Priority}}</div>
+{{if .CanWrite}}<a class="btn" href="/admin/tickets/{{.Ticket.ID}}/edit?app={{.App}}">Modifier le ticket</a>{{end}}
+</div>
+</div>
+<p class="ticket-description prose">{{.Ticket.Description}}</p>
+</header>
+<div class="dossier">
+<div class="dossier-main stack">
+<section class="panel"><h2>Conversation</h2>
+<div class="thread">{{range .Messages}}<article {{if .Internal}}class="note-internal"{{end}}><strong class="who">{{if .Internal}}Note interne{{else if eq .Author "customer"}}Client{{else}}Administration{{end}}</strong><p class="prose">{{.Body}}</p></article>{{else}}<p class="empty">Aucun message.</p>{{end}}</div>
+{{if .CanWrite}}<form class="form" action="/admin/tickets/{{.Ticket.ID}}/reply?app={{.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if .Responses}}<label>Réponse prédéfinie<select data-canned-response><option value="">Choisir une réponse</option>{{range .Responses}}<option value="{{.Body}}">{{.Title}}</option>{{end}}</select></label>{{end}}<label>Message<textarea name="message" required></textarea></label><label class="choice"><input type="checkbox" name="internal" value="1"> Note interne</label><button type="submit">Envoyer</button></form>{{end}}
+</section>
+<section class="panel"><h2>Pièces jointes</h2>
+<ul class="plain">{{range .Files}}<li><a href="/admin/tickets/{{$.Ticket.ID}}/attachments/{{.ID}}?app={{$.App}}">{{.Name}}</a>{{if .Internal}} <span class="muted">Note interne</span>{{end}}</li>{{else}}<li class="empty">Aucun fichier.</li>{{end}}</ul>
+{{if .CanWrite}}<form class="form" action="/admin/tickets/{{.Ticket.ID}}/attachments?app={{.App}}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Visibilité<select name="visibility"><option value="internal">Interne</option><option value="public">Client</option></select></label><label class="file-picker">Image<input name="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><span>Choisir une image</span></label><button type="submit">Ajouter la pièce jointe</button></form>{{end}}
+</section>
+</div>
+<aside class="dossier-side stack">
+<section class="panel"><h2>Propriétés</h2>
+<dl class="facts">
+<div><dt>Priorité</dt><dd>{{priorityLabel .Ticket.Priority}}</dd></div>
+<div><dt>Catégorie</dt><dd>{{.Ticket.Category}}</dd></div>
+<div><dt>Responsable</dt><dd>{{if not .Assigned}}Aucun{{else}}{{range .Assignees}}{{if eq .ID $.Assigned}}{{.Email}}{{end}}{{end}}{{end}}</dd></div>
+<div><dt>Échéance</dt><dd>{{if .DueDisplay}}{{.DueDisplay}} <span class="muted">{{.Location}}</span>{{else}}Aucune{{end}}</dd></div>
+{{if eq .Ticket.Kind "internal"}}
+{{if .Ticket.GitCommit}}<div><dt>Commit Git</dt><dd>{{.Ticket.GitCommit}}</dd></div>{{end}}
+{{if .Ticket.AppVersion}}<div><dt>Version</dt><dd>{{.Ticket.AppVersion}}</dd></div>{{end}}
+{{if .Ticket.GithubURL}}<div><dt>Lien GitHub</dt><dd><a href="{{.Ticket.GithubURL}}">{{.Ticket.GithubURL}}</a></dd></div>{{end}}
+{{end}}
+</dl>
+{{if .CanWrite}}<form class="form" action="/admin/tickets/{{.Ticket.ID}}/status?app={{.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><span class="sr-only">Statut</span><select name="status">{{template "status_options" .}}</select></label><button type="submit">Enregistrer le statut</button></form>{{end}}
+</section>
+{{if eq .Ticket.Kind "internal"}}
+<section class="panel"><h2>Checklist</h2><ul class="checklist">{{range .Checklist}}<li><span>{{if .Completed}}Terminé{{else}}À faire{{end}}</span> {{.Content}}</li>{{else}}<li class="empty">Aucune étape.</li>{{end}}</ul></section>
+{{end}}
+<section class="panel"><h2>Étiquettes</h2><ul class="plain">{{range .Labels}}<li>{{.Label}}</li>{{else}}<li class="empty">Aucune étiquette.</li>{{end}}</ul></section>
+<section class="panel"><h2>Tickets associés</h2><ul class="plain">{{range .Linked}}<li><a href="/admin/tickets/{{.ID}}?app={{$.App}}">{{.Number}} {{.Subject}}</a></li>{{else}}<li class="empty">Aucun ticket associé.</li>{{end}}</ul></section>
+{{template "ticket_history" .}}
+</aside>
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "ticket_edit"}}{{template "head" .}}
+<header class="record">
+<p class="back"><a href="/admin/tickets/{{.Ticket.ID}}?app={{.App}}">Retour au ticket</a></p>
+<div class="record-head">
+<div>
+<p class="case">{{.Ticket.Number}}</p>
+<h1>{{.Ticket.Subject}}</h1>
+</div>
+<div class="meta">{{template "status_badge" .Ticket.Status}}{{template "kind_badge" .Ticket.Kind}}{{template "priority_badge" .Ticket.Priority}}</div>
+</div>
+</header>
+<div class="composer">
+<section class="panel"><h2>Statut</h2>
+<form class="form" action="/admin/tickets/{{.Ticket.ID}}/status?app={{.App}}" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="return" value="edit">
+<label><span class="sr-only">Statut</span><select name="status">{{template "status_options" .}}</select></label>
+<button type="submit">Enregistrer le statut</button>
+</form>
+</section>
+{{template "ticket_workflow" .}}
+</div>
+{{template "foot" .}}{{end}}

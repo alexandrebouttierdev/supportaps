@@ -64,7 +64,7 @@ Réservée au domaine d’administration. Le champ mot de passe est vide sur la 
 
 ### File des tickets
 
-Filtres, références et création. Sur un écran étroit, la grille passe sur une colonne.
+Filtres et références. La création et la modification ont leur page. Sur un écran étroit, la grille défile.
 
 ![File des tickets sur un large écran](site/screens/file.webp)
 

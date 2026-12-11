@@ -2,8 +2,8 @@
 
 // Applique le thème avant le premier affichage. Les couleurs suivent --canvas et --text.
 var storageKey = "supportops-theme";
-var canvas = { light: "#f4f5f7", dark: "#0c1016" };
-var ink = { light: "#1c2430", dark: "#e7edf4" };
+var canvas = { light: "#e6ebf1", dark: "#10151c" };
+var ink = { light: "#1a2332", dark: "#e7eef6" };
 
 function storedTheme() {
     try {

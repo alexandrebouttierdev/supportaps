@@ -2,7 +2,8 @@
 
 ## En développement
 
-- Console d’administration et portail client, avec un thème sombre mémorisé.
+- La file, la création et la modification d’un ticket sont des écrans distincts.
+- Console d’administration et portail client, avec un thème clair ou sombre mémorisé.
 - Page de présentation et captures de l’interface, avec des données d’exemple.
 - Les réglages d’une application s’ouvrent même sans SMTP configuré.
 - Noyau SQLite et migrations versionnées.

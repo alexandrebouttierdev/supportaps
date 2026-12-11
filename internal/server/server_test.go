@@ -90,8 +90,12 @@ func TestThemeShell(t *testing.T) {
 	cookie := staffCookie(t, db, "admin.example.org", csrf)
 	dashboard := request(engine, "GET", "admin.example.org", "/admin", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value, "Accept": "text/html"})
 	page := dashboard.Body.String()
-	if dashboard.Code != 200 || strings.Count(page, ">Tableau de bord<") != 1 || !strings.Contains(page, "<h1>SupportOps</h1>") || !strings.Contains(page, "Aucun ticket.") {
+	if dashboard.Code != 200 || !strings.Contains(page, "<h1>File</h1>") || !strings.Contains(page, ">File</span>") || !strings.Contains(page, "Aucun ticket.") || strings.Contains(page, `action="/admin/tickets" method="post"`) {
 		t.Fatal(dashboard.Code, "file incomplète")
+	}
+	form := request(engine, "GET", "admin.example.org", "/admin/tickets/new", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value, "Accept": "text/html"})
+	if form.Code != 200 || !strings.Contains(form.Body.String(), "<h1>Nouveau ticket</h1>") || !strings.Contains(form.Body.String(), `action="/admin/tickets" method="post"`) {
+		t.Fatal(form.Code, "création absente")
 	}
 }
 
