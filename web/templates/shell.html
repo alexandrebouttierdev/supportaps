@@ -1,5 +1,5 @@
 {{define "meta"}}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0}'><script src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/app.css"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><script defer src="/assets/htmx.min.js"></script>{{end}}
-{{define "theme_toggle"}}<button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Changer de thème"><span class="when-light">Thème sombre</span><span class="when-dark">Thème clair</span></button>{{end}}
+{{define "theme_toggle"}}<button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Changer de thème"><span class="when-light"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2v1.3M8 12.5v1.3M2.2 8h1.3M12.5 8h1.3M4.1 4.1l.9.9M11 11l.9.9M11.9 4.1l-.9.9M5 11l-.9.9"></path><circle cx="8" cy="8" r="2.3"></circle></svg>Thème sombre</span><span class="when-dark"><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.1 2.3a5 5 0 1 0 4.5 7.4A4.1 4.1 0 0 1 9.1 2.3z"></path></svg>Thème clair</span></button>{{end}}
 {{define "status_badge"}}<span class="badge status-{{.}}">{{statusLabel .}}</span>{{end}}
 {{define "priority_badge"}}<span class="badge priority-{{.}}">{{priorityLabel .}}</span>{{end}}
 {{define "kind_badge"}}{{if eq . "internal"}}<span class="badge kind-internal">Interne</span>{{else}}<span class="badge kind-customer">Client</span>{{end}}{{end}}
@@ -8,7 +8,7 @@
 <input id="nav-open" class="nav-check" type="checkbox">
 <label class="nav-backdrop" for="nav-open"><span class="sr-only">Fermer le menu</span></label>
 <aside class="sidebar">
-<a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true">S</span><span>SupportOps</span></a>
+<a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="3" y="3.5" width="10" height="1.7" rx="0.4"></rect><rect x="3" y="7.15" width="7" height="1.7" rx="0.4"></rect><rect x="3" y="10.8" width="10" height="1.7" rx="0.4"></rect></svg></span><span>SupportOps</span></a>
 <label class="menu-close" for="nav-open">Fermer</label>
 <nav class="side-nav" aria-label="Administration">
 <p class="side-label">Travail</p>

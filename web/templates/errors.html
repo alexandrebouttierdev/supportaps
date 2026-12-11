@@ -1,6 +1,8 @@
 {{define "error"}}{{template "head" .}}
+<div class="error-panel">
 <h1>Requête interrompue</h1>
 <p>{{.Message}}</p>
 <p>Référence de la requête : <code>{{.RequestID}}</code></p>
-<p><a href="/">Revenir à l’accueil</a></p>
+<p><a class="btn" href="/">Revenir à l’accueil</a></p>
+</div>
 {{template "foot" .}}{{end}}
