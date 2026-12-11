@@ -12,18 +12,18 @@
 <label class="menu-close" for="nav-open">Fermer</label>
 <nav class="side-nav" aria-label="Administration">
 <p class="side-label">Travail</p>
-<a href="/admin" {{if eq .Path "/admin"}}aria-current="page"{{end}}>Tableau de bord</a>
-<a href="/admin/reminders" {{if eq .Path "/admin/reminders"}}aria-current="page"{{end}}>Rappels</a>
+<a href="/admin" {{if eq .Path "/admin"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"></rect><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"></rect><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"></rect><rect x="9" y="9" width="5.5" height="5.5" rx="1"></rect></svg><span>Tableau de bord</span></a>
+<a href="/admin/reminders" {{if eq .Path "/admin/reminders"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M8 4.8V8l2.2 1.4"></path></svg><span>Rappels</span></a>
 <p class="side-label">Compte</p>
-<a href="/admin/account" {{if eq .Path "/admin/account"}}aria-current="page"{{end}}>Mon compte</a>
+<a href="/admin/account" {{if eq .Path "/admin/account"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.2"></circle><path d="M3.2 13.2a4.8 4.8 0 0 1 9.6 0"></path></svg><span>Mon compte</span></a>
 {{if .Nav.CanManage}}<p class="side-label">Administration</p>
-<a href="/admin/privacy" {{if eq .Path "/admin/privacy"}}aria-current="page"{{end}}>Confidentialité</a>
-<a href="/admin/notifications" {{if eq .Path "/admin/notifications"}}aria-current="page"{{end}}>Notifications</a>
-{{if .Nav.CanGrant}}<a href="/admin/administrators" {{if eq .Path "/admin/administrators"}}aria-current="page"{{end}}>Administrateurs</a>{{end}}{{end}}
+<a href="/admin/privacy" {{if eq .Path "/admin/privacy"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.2c0 3-2 4.8-5 6-3-1.2-5-3-5-6V4z"></path></svg><span>Confidentialité</span></a>
+<a href="/admin/notifications" {{if eq .Path "/admin/notifications"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2a3.4 3.4 0 0 1 3.4 3.4v2.1l.8 1.6H3.8l.8-1.6V5.6A3.4 3.4 0 0 1 8 2.2z"></path><path d="M6.6 12.2a1.4 1.4 0 0 0 2.8 0"></path></svg><span>Notifications</span></a>
+{{if .Nav.CanGrant}}<a href="/admin/administrators" {{if eq .Path "/admin/administrators"}}aria-current="page"{{end}}><svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="6" r="1.8"></circle><circle cx="10.8" cy="6.3" r="1.5"></circle><path d="M1.8 13a3.7 3.7 0 0 1 7.2 0M9.2 13a3 3 0 0 1 5-1.6"></path></svg><span>Administrateurs</span></a>{{end}}{{end}}
 </nav>
 </aside>
-<div class="workspace"><header class="topbar"><label class="menu-button" for="nav-open">Menu</label><a class="topbar-brand" href="/admin">SupportOps</a><div class="topbar-actions">{{template "theme_toggle"}}<form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn-ghost">Se déconnecter</button></form></div></header><main id="contenu">
-{{else}}<div class="gate"><main class="gate-card" id="contenu"><div class="gate-top"><p class="brand-plain">SupportOps</p>{{template "theme_toggle"}}</div>{{end}}{{end}}
+<div class="workspace"><header class="topbar"><label class="menu-button" for="nav-open">Menu</label><a class="topbar-brand" href="/admin">SupportOps</a><p class="topbar-context">Administration</p><div class="topbar-actions">{{template "theme_toggle"}}<form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn-ghost">Se déconnecter</button></form></div></header><main id="contenu">
+{{else}}<div class="gate"><aside class="gate-brand"><p class="gate-word">SupportOps</p><p>Console de tickets</p></aside><main class="gate-card" id="contenu"><div class="gate-top"><p class="brand-plain">SupportOps</p>{{template "theme_toggle"}}</div>{{end}}{{end}}
 
 {{define "foot"}}</main></div></body></html>{{end}}
 
