@@ -179,11 +179,33 @@ func (s *server) headers(c *gin.Context) {
 	slog.Info("requête HTTP", "id", id, "method", c.Request.Method, "route", c.FullPath(), "status", c.Writer.Status(), "duration_ms", elapsed.Milliseconds())
 }
 
+// withShell ajoute la navigation des écrans authentifiés sans changer les données de la page.
+func withShell(c *gin.Context, data gin.H) gin.H {
+	if data == nil {
+		data = gin.H{}
+	}
+	raw, ok := c.Get("session")
+	if !ok {
+		return data
+	}
+	current := raw.(session)
+	if _, exists := data["CSRF"]; !exists {
+		data["CSRF"] = current.CSRF
+	}
+	data["Nav"] = gin.H{
+		"CanManage": current.manageApplications(),
+		"CanGrant":  current.Role == "super",
+		"CanWrite":  current.writeTickets(),
+	}
+	data["Path"] = c.Request.URL.Path
+	return data
+}
+
 func fail(c *gin.Context, status int, message string) {
 	id := c.Writer.Header().Get("X-Request-ID")
 	if !strings.HasPrefix(c.Request.URL.Path, "/api/") && strings.Contains(c.GetHeader("Accept"), "text/html") {
 		c.Abort()
-		c.HTML(status, "error", gin.H{"Message": message, "RequestID": id})
+		c.HTML(status, "error", withShell(c, gin.H{"Message": message, "RequestID": id}))
 		return
 	}
 	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"message": message, "requestId": id}})
@@ -254,7 +276,9 @@ func (s *server) home(c *gin.Context) {
 
 func (s *server) asset(c *gin.Context) {
 	path := c.Param("name")
-	if path != "app.css" && path != "htmx.min.js" && path != "kanban.js" && path != "ticket.js" {
+	switch path {
+	case "app.css", "htmx.min.js", "kanban.js", "ticket.js", "theme.js", "favicon.svg":
+	default:
 		fail(c, 404, "Ressource introuvable.")
 		return
 	}
@@ -263,9 +287,12 @@ func (s *server) asset(c *gin.Context) {
 		fail(c, 404, "Ressource introuvable.")
 		return
 	}
-	mime := "text/css; charset=utf-8"
-	if path != "app.css" {
-		mime = "text/javascript; charset=utf-8"
+	mime := "text/javascript; charset=utf-8"
+	switch path {
+	case "app.css":
+		mime = "text/css; charset=utf-8"
+	case "favicon.svg":
+		mime = "image/svg+xml"
 	}
 	c.Data(200, mime, data)
 }

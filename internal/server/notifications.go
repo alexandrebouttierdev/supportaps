@@ -25,7 +25,7 @@ func (s *server) notifications(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.HTML(200, "notifications", gin.H{"Rows": rows, "CSRF": currentSession(c).CSRF, "Configured": s.config.SealEmail != nil, "Next": page(c) + 1})
+	c.HTML(200, "notifications", withShell(c, gin.H{"Rows": rows, "CSRF": currentSession(c).CSRF, "Configured": s.config.SealEmail != nil, "Next": page(c) + 1}))
 }
 
 func (s *server) testNotification(c *gin.Context) {

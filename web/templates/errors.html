@@ -1,6 +1,6 @@
-{{define "error"}}{{template "head"}}
+{{define "error"}}{{template "head" .}}
 <h1>Requête interrompue</h1>
 <p>{{.Message}}</p>
 <p>Référence de la requête : <code>{{.RequestID}}</code></p>
-<a href="/">Revenir à l’accueil</a>
-{{template "foot"}}{{end}}
+<p><a href="/">Revenir à l’accueil</a></p>
+{{template "foot" .}}{{end}}

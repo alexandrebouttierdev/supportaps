@@ -66,7 +66,7 @@ func (s *server) applicationSettings(c *gin.Context) {
 		smtp.Password = ""
 		overrides = s.config.Mailer.ApprovesOverrides()
 	}
-	c.HTML(200, "application_settings", gin.H{"SMTP": smtp, "MailEnabled": s.config.Mailer != nil, "OverrideEnabled": overrides, "App": app, "Brand": settings, "Domains": domains, "Categories": categories, "Labels": labels, "Responses": responses, "CSRF": currentSession(c).CSRF})
+	c.HTML(200, "application_settings", withShell(c, gin.H{"SMTP": smtp, "MailEnabled": s.config.Mailer != nil, "OverrideEnabled": overrides, "App": app, "Brand": settings, "Domains": domains, "Categories": categories, "Labels": labels, "Responses": responses, "CSRF": currentSession(c).CSRF}))
 }
 
 func (s *server) saveApplicationSettings(c *gin.Context) {

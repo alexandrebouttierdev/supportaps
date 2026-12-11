@@ -1,20 +1,26 @@
 {{define "ticket_dashboard"}}
-<section aria-label="Statistiques">
-<h2>Vue d’ensemble</h2>
-<dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
-<div><dt>Total</dt><dd class="text-xl font-semibold">{{.Stats.Total}}</dd></div>
-<div><dt>Nouveaux</dt><dd>{{.Stats.Open}}</dd></div><div><dt>En cours</dt><dd>{{.Stats.InProgress}}</dd></div>
-<div><dt>En attente</dt><dd>{{.Stats.Waiting}}</dd></div><div><dt>Résolus</dt><dd>{{.Stats.Resolved}}</dd></div>
-<div><dt>Fermés</dt><dd>{{.Stats.Closed}}</dd></div><div><dt>Critiques</dt><dd>{{.Stats.Critical}}</dd></div>
-<div><dt>En retard</dt><dd>{{.Stats.Late}}</dd></div><div><dt>Internes actifs</dt><dd>{{.Stats.Internal}}</dd></div>
-<div><dt>Ce mois-ci</dt><dd>{{.Stats.CurrentMonth}}</dd></div><div><dt>Mois précédent</dt><dd>{{.Stats.PreviousMonth}}</dd></div>
-<div><dt>Première réponse</dt><dd>{{.FirstReply}}</dd></div><div><dt>Délai de résolution</dt><dd>{{.Resolution}}</dd></div>
-<div><dt>Taux de résolution</dt><dd>{{.Rate}} %</dd></div></dl>
-<h3>Par application</h3><ul>{{range .Breakdown}}<li>{{.Name}} · {{.Count}}</li>{{else}}<li>Aucun ticket dans ce périmètre.</li>{{end}}</ul>
-<h3>Prochaines échéances</h3><ul>{{range .Upcoming}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Display}}</li>{{else}}<li>Aucune échéance à venir.</li>{{end}}</ul>
+<section class="panel" aria-label="Statistiques"><h2>Vue d’ensemble</h2>
+<dl class="kpis">
+<div><dt>Total</dt><dd>{{.Stats.Total}}</dd></div>
+<div><dt>Nouveaux</dt><dd>{{.Stats.Open}}</dd></div>
+<div><dt>En cours</dt><dd>{{.Stats.InProgress}}</dd></div>
+<div><dt>En attente</dt><dd>{{.Stats.Waiting}}</dd></div>
+<div><dt>Résolus</dt><dd>{{.Stats.Resolved}}</dd></div>
+<div><dt>Fermés</dt><dd>{{.Stats.Closed}}</dd></div>
+<div><dt>Critiques</dt><dd>{{.Stats.Critical}}</dd></div>
+<div><dt>En retard</dt><dd>{{.Stats.Late}}</dd></div>
+<div><dt>Internes actifs</dt><dd>{{.Stats.Internal}}</dd></div>
+<div><dt>Ce mois-ci</dt><dd>{{.Stats.CurrentMonth}}</dd></div>
+<div><dt>Mois précédent</dt><dd>{{.Stats.PreviousMonth}}</dd></div>
+<div><dt>Première réponse</dt><dd>{{.FirstReply}}</dd></div>
+<div><dt>Délai de résolution</dt><dd>{{.Resolution}}</dd></div>
+<div><dt>Taux de résolution</dt><dd>{{.Rate}} %</dd></div>
+</dl>
+<div class="split"><div><h3>Par application</h3><ul class="plain">{{range .Breakdown}}<li>{{.Name}} · {{.Count}}</li>{{else}}<li class="empty">Aucun ticket dans ce périmètre.</li>{{end}}</ul></div>
+<div><h3>Prochaines échéances</h3><ul class="plain">{{range .Upcoming}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Display}}</li>{{else}}<li class="empty">Aucune échéance à venir.</li>{{end}}</ul></div></div>
 </section>
-<section><h2>Tickets</h2>
-<form action="/admin" method="get" class="grid gap-3 md:grid-cols-3">
+<section class="panel"><h2>Tickets</h2>
+<form class="filters" action="/admin" method="get">
 <label>Rechercher<input name="q" value="{{.Filters.Query}}" maxlength="100"></label>
 <label>Application<select name="app"><option value="">Toutes</option>{{range .Apps}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) $.Filters.App}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
 <label>Type<select name="kind"><option value="">Tous</option><option value="customer" {{if eq .Filters.Kind "customer"}}selected{{end}}>Support client</option><option value="internal" {{if eq .Filters.Kind "internal"}}selected{{end}}>Interne</option></select></label>
@@ -24,16 +30,18 @@
 <datalist id="ticket-priorities"><option value="LOW"><option value="NORMAL"><option value="HIGH"><option value="CRITICAL"></datalist>
 <label>Catégorie<input name="category" value="{{.Filters.Category}}"></label>
 <label>ID du responsable<input name="assignee" type="number" min="1" value="{{.Filters.Assignee}}"></label>
-<label>Du<input name="from" type="date" value="{{.Filters.From}}"></label><label>Au<input name="until" type="date" value="{{.Filters.Until}}"></label>
+<label>Du<input name="from" type="date" value="{{.Filters.From}}"></label>
+<label>Au<input name="until" type="date" value="{{.Filters.Until}}"></label>
 <label>Tri<select name="sort"><option value="">Plus récents</option><option value="oldest" {{if eq .Filters.Sort "oldest"}}selected{{end}}>Plus anciens</option><option value="due" {{if eq .Filters.Sort "due"}}selected{{end}}>Échéance</option></select></label>
-<button>Filtrer les tickets</button>
+<button type="submit">Filtrer les tickets</button>
 </form>
 {{if and .CanWrite .Filters.App .Tickets}}
-<form action="/admin/tickets/batch?app={{.Filters.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<ul>{{range .Tickets}}<li><label class="inline"><input name="ticket" type="checkbox" value="{{.ID}}"> Sélectionner {{.Number}}</label> · <a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a> · {{.Status}}</li>{{end}}</ul>
+<form class="form" action="/admin/tickets/batch?app={{.Filters.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="table-wrap"><table class="data"><thead><tr><th class="col-check"><span class="sr-only">Sélection</span></th><th>Référence</th><th>Sujet</th><th>Type</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td><input name="ticket" type="checkbox" value="{{.ID}}" aria-label="Sélectionner {{.Number}}"></td><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "status_badge" .Status}}</td></tr>{{end}}</tbody></table></div>
 <label>Nouveau statut<input name="status" required list="ticket-statuses"></label>
-<label><input name="confirm" type="checkbox" value="1" required> Confirmer le changement, pour 20 tickets au maximum</label><button>Appliquer le statut</button></form>
-{{else}}<ul>{{range .Tickets}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Status}}</li>{{else}}<li>Aucun ticket.</li>{{end}}</ul>{{end}}
-<a href="/admin?{{.NextQuery}}" hx-boost="true">Page suivante</a>
+<label class="choice"><input name="confirm" type="checkbox" value="1" required> Confirmer le changement, pour 20 tickets au maximum</label>
+<button type="submit">Appliquer le statut</button></form>
+{{else}}<div class="table-wrap"><table class="data"><thead><tr><th>Référence</th><th>Sujet</th><th>Type</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "status_badge" .Status}}</td></tr>{{else}}<tr><td class="empty" colspan="4">Aucun ticket.</td></tr>{{end}}</tbody></table></div>{{end}}
+<p class="pager"><a class="btn btn-ghost" href="/admin?{{.NextQuery}}" hx-boost="true">Page suivante</a></p>
 </section>
 {{end}}
