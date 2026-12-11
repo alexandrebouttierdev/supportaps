@@ -93,6 +93,10 @@ func TestThemeShell(t *testing.T) {
 	if dashboard.Code != 200 || strings.Count(page, "<span>File de tickets</span>") != 1 || !strings.Contains(page, "<h1>File de tickets</h1>") || !strings.Contains(page, "Aucun ticket.") || strings.Contains(page, `action="/admin/tickets" method="post"`) {
 		t.Fatal(dashboard.Code, "file incomplète")
 	}
+	form := request(engine, "GET", "admin.example.org", "/admin/tickets/new", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value, "Accept": "text/html"})
+	if form.Code != 200 || !strings.Contains(form.Body.String(), "<h1>Nouveau ticket</h1>") || !strings.Contains(form.Body.String(), `action="/admin/tickets" method="post"`) {
+		t.Fatal(form.Code, "création absente")
+	}
 }
 
 func TestSettingsPageWithoutMailer(t *testing.T) {

@@ -2,6 +2,8 @@
 
 ## En développement
 
+- Refonte Graphite & Indigo et écrans distincts pour la file, la création et la modification des tickets.
+
 - Console d’administration et portail client, avec un thème sombre mémorisé.
 - Page de présentation et captures de l’interface, avec des données d’exemple.
 - Les réglages d’une application s’ouvrent même sans SMTP configuré.

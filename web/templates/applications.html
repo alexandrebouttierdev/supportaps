@@ -27,7 +27,7 @@
 <button type="submit">Enregistrer l’image</button>
 </form></section>
 <section class="panel" id="domaines"><h2>Domaines</h2>
-<ul class="plain">{{range .Domains}}<li><span>{{.Host}}{{if .IsPrimary}} · Principal{{end}}</span>
+<ul class="plain">{{range .Domains}}<li><span>{{.Host}}{{if .IsPrimary}} <span class="muted">Principal</span>{{end}}</span>
 {{if not .IsPrimary}}<form action="/admin/applications/{{$.App.ID}}/settings" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="host" value="{{.Host}}"><button type="submit" class="btn-ghost btn-small" name="action" value="primary-domain">Définir comme domaine principal</button></form>{{end}}</li>{{end}}</ul></section>
 
 <section class="panel" id="taxonomie"><h2>Catégories et étiquettes</h2>

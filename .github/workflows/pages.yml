@@ -9,7 +9,7 @@ name: Page
 # Dans le même job, la publication peut démarrer trop tôt et n’en voir aucun.
 on:
   push:
-    branches: ["validation/production"]
+    branches: ["dev"]
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"

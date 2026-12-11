@@ -68,6 +68,24 @@ func TestStaffRolesAndApplications(t *testing.T) {
 			t.Fatalf("%s peut créer une clé API : %d", role, write.Code)
 		}
 	}
+	if code, body := get("agent", "/admin/tickets/new"); code != 200 || !strings.Contains(body, "Créer le ticket") {
+		t.Fatalf("création agent : %d", code)
+	}
+	if code, _ := get("reader", "/admin/tickets/new"); code != 403 {
+		t.Fatalf("lecteur sur la création : %d", code)
+	}
+	if code, body := get("agent", "/admin/tickets/"+rows[0].ID+"/edit?app=1"); code != 200 || !strings.Contains(body, "Enregistrer le suivi") {
+		t.Fatalf("modification agent : %d", code)
+	}
+	if code, _ := get("reader", "/admin/tickets/"+rows[0].ID+"/edit?app=1"); code != 403 {
+		t.Fatalf("lecteur sur la modification : %d", code)
+	}
+	if code, _ := get("agent", "/admin/applications"); code != 403 {
+		t.Fatalf("agent sur les applications : %d", code)
+	}
+	if code, body := get("admin", "/admin/applications"); code != 200 || !strings.Contains(body, "Nouvelle application") {
+		t.Fatalf("applications : %d", code)
+	}
 	target := "/admin/tickets/" + rows[0].ID + "/reply?app=1"
 	fields := url.Values{"csrf": {csrf}, "message": {"Réponse agent"}, "internal": {"1"}}
 	if response := portalForm(engine, host, target, fields, cookies["reader"]); response.Code != 403 {

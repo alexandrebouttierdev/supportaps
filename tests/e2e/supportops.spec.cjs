@@ -43,7 +43,7 @@ test("créer une application et traiter un ticket reçu par l’API", async ({ p
     })).status()).toBe(201);
 
     await page.getByRole("link", { name: /file de tickets/i }).click();
-    await expect(page.getByText("Support en ligne", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Support en ligne", exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("file-sombre.png"), fullPage: true });
     await page.getByRole("button", { name: "Activer le thème clair" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

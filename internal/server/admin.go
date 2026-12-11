@@ -257,18 +257,14 @@ func (s *server) visibleApplications(c *gin.Context, offset int) ([]application,
 }
 
 func (s *server) dashboard(c *gin.Context) {
-	var apps []application
 	current := currentSession(c)
 	db := s.db.WithContext(c.Request.Context())
-	applications := db.Table("applications a").Select("a.*,d.host").Joins("JOIN application_domains d ON d.application_id=a.id AND d.is_primary=1")
-	if !current.manageApplications() {
-		applications = applications.Where("a.id IN (?)", applicationAccess(db, current.AdministratorID))
-	}
 	appPage := 0
 	if c.Request.URL.Path == "/admin/applications" {
 		appPage = page(c)
 	}
-	if err := applications.Order("a.id").Limit(50).Offset(appPage * 50).Find(&apps).Error; err != nil {
+	apps, err := s.visibleApplications(c, appPage*50)
+	if err != nil {
 		result(c, err)
 		return
 	}

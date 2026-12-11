@@ -7,7 +7,7 @@
 
 <br><br>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/alexandrebouttierdev/supportaps/ci.yml?branch=validation%2Fproduction&label=CI&style=flat-square&labelColor=1d1d1b)](https://github.com/alexandrebouttierdev/supportaps/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/alexandrebouttierdev/supportaps/ci.yml?branch=dev&label=CI&style=flat-square&labelColor=1d1d1b)](https://github.com/alexandrebouttierdev/supportaps/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27-34342f?style=flat-square&labelColor=1d1d1b&logo=go&logoColor=00ADD8)
 ![SQLite](https://img.shields.io/badge/SQLite-embarqu%C3%A9-34342f?style=flat-square&labelColor=1d1d1b&logo=sqlite&logoColor=white)
 ![Gin](https://img.shields.io/badge/Gin-HTTP-34342f?style=flat-square&labelColor=1d1d1b)
@@ -64,7 +64,7 @@ Réservée au domaine d’administration. Le champ mot de passe est vide sur la 
 
 ### File des tickets
 
-Filtres, références et création. Sur un écran étroit, la grille passe sur une colonne.
+Filtres et références. La création et la modification ont leur propre écran. Sur un écran étroit, le tableau défile.
 
 ![File des tickets sur un large écran](site/screens/file.webp)
 
