@@ -56,6 +56,7 @@ func (s *server) applicationSettings(c *gin.Context) {
 		return
 	}
 	var smtp notifications.Override
+	overrides := false
 	if s.config.Mailer != nil {
 		smtp, err = s.config.Mailer.LoadOverride(c.Request.Context(), db, id)
 		if err != nil {
@@ -63,8 +64,9 @@ func (s *server) applicationSettings(c *gin.Context) {
 			return
 		}
 		smtp.Password = ""
+		overrides = s.config.Mailer.ApprovesOverrides()
 	}
-	c.HTML(200, "application_settings", gin.H{"SMTP": smtp, "MailEnabled": s.config.Mailer != nil, "OverrideEnabled": s.config.Mailer.ApprovesOverrides(), "App": app, "Brand": settings, "Domains": domains, "Categories": categories, "Labels": labels, "Responses": responses, "CSRF": currentSession(c).CSRF})
+	c.HTML(200, "application_settings", gin.H{"SMTP": smtp, "MailEnabled": s.config.Mailer != nil, "OverrideEnabled": overrides, "App": app, "Brand": settings, "Domains": domains, "Categories": categories, "Labels": labels, "Responses": responses, "CSRF": currentSession(c).CSRF})
 }
 
 func (s *server) saveApplicationSettings(c *gin.Context) {

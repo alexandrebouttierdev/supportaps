@@ -2,6 +2,8 @@
 
 ## En développement
 
+- Page de présentation et captures de l’interface, avec des données d’exemple.
+- Les réglages d’une application s’ouvrent même sans SMTP configuré.
 - Noyau SQLite et migrations versionnées.
 - Gestion initiale des applications, des domaines et des clés API.
 - Tickets clients et internes, conversations, transitions et portail.
