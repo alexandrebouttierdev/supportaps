@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SupportOps · tickets auto-hébergés pour plusieurs applications</title>
+    <meta
+      name="description"
+      content="SupportOps est une plateforme de tickets auto-hébergée : applications cloisonnées, portail client, file d’administration et API. Un processus Go, un fichier SQLite."
+    />
+    <meta name="author" content="Alexandre Bouttier" />
+    <meta property="og:title" content="SupportOps" />
+    <meta
+      property="og:description"
+      content="Le support de vos applications, dans un seul processus. Auto-hébergé, un fichier SQLite, des domaines cloisonnés."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://alexandrebouttierdev.github.io/supportaps/" />
+    <meta property="og:image" content="https://alexandrebouttierdev.github.io/supportaps/screens/file.webp" />
+    <meta name="theme-color" content="#0e0e0d" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700|ibm-plex-mono:400,500&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #0e0e0d;
+        --surface: #121211;
+        --card: #141413;
+        --raised: #1d1d1b;
+        --line: #262624;
+        --line-2: #34342f;
+        --text: #edede6;
+        --text-2: #b4b4ab;
+        --text-3: #8c8c84;
+        --accent: #edede6;
+        --on-accent: #0e0e0d;
+        --ok: #52c48d;
+        --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 16px/1.6 var(--sans);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+      a:hover { color: #fff; text-decoration-color: var(--text-3); }
+      .top a, .btn, .announce, .version-pill, .foot nav a, .credits a { text-decoration: none; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      h1, h2, h3 { margin: 0; letter-spacing: -0.03em; font-weight: 600; }
+      p { margin: 0; }
+      .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+      .skip { position: absolute; left: 16px; top: -48px; z-index: 10; background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 8px; }
+      .skip:focus { top: 16px; }
+      .kicker { font: 500 14px/1 var(--sans); color: var(--text-3); }
+      .section-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; margin-bottom: 48px; }
+      .section-head h2, .split h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; max-width: 780px; }
+      .section-head p { font-size: 18px; color: var(--text-2); max-width: 640px; }
+      section { padding-top: 120px; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 10px; font: 500 15px/1 var(--sans); border: 1px solid transparent; }
+      .btn-primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+      .btn-primary:hover { background: #fff; color: var(--on-accent); }
+      .btn-ghost { border-color: var(--line-2); background: var(--surface); color: var(--text); }
+      .btn-ghost:hover { border-color: #4a4a44; color: #fff; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+      .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
+      .top .wrap { display: flex; align-items: center; gap: 20px; height: 68px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.02em; }
+      .nav-links { display: flex; gap: 22px; margin-left: 12px; color: var(--text-2); font-size: 15px; }
+      .nav-links a { color: var(--text-2); }
+      .nav-links a:hover { color: #fff; }
+      .top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+      .version-pill { font: 400 12px/1 var(--mono); color: var(--text-2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; }
+      .top .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
+      .hero { padding-top: 88px; padding-bottom: 40px; }
+      .hero-copy { display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .announce { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line-2); background: var(--card); border-radius: 999px; padding: 6px 14px 6px 6px; font-size: 13px; color: var(--text-2); }
+      .announce:hover { border-color: #4a4a44; color: var(--text); }
+      .announce b { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 3px 9px; font-weight: 600; font-size: 12px; }
+      .hero h1 { margin-top: 28px; font-size: clamp(40px, 6.2vw, 72px); line-height: 1.02; letter-spacing: -0.035em; max-width: 920px; }
+      .hero h1 span { color: var(--text-3); }
+      .lede { margin-top: 24px; font-size: clamp(17px, 1.6vw, 20px); color: var(--text-2); max-width: 680px; }
+      .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
+      .hero-meta { margin-top: 20px; font-size: 14px; color: var(--text-3); }
+      .preview { margin-top: 64px; max-width: 1240px; }
+      .window { margin: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 64px -32px rgba(0, 0, 0, 0.6); overflow: hidden; }
+      .window-bar { display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+      .dots { display: flex; gap: 7px; width: 47px; }
+      .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a3a36; }
+      .url { flex: 1; display: flex; justify-content: center; }
+      .url span { font: 400 12px/1 var(--mono); color: var(--text-3); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px; }
+      .window img, .shot-frame img { display: block; width: 100%; height: auto; }
+      .window figcaption { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); text-align: center; }
+      .stack { padding-top: 48px; }
+      .stack .wrap { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+      .stack p { font-size: 14px; color: var(--text-3); }
+      .logos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 28px; }
+      .logos li { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-weight: 500; }
+      .logos i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand, var(--text-3)); }
+      .shot-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto 32px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+      .shot-tab, .tab, .copy { cursor: pointer; border: 0; background: transparent; color: var(--text-3); font: 500 14px/1 var(--sans); }
+      .shot-tab { border-radius: 8px; padding: 10px 14px; }
+      .shot-tab:hover, .tab:hover { color: var(--text); }
+      .shot-tab[aria-selected="true"] { background: var(--raised); color: var(--text); }
+      .shot-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 40px; align-items: center; }
+      .shot-panel + .shot-panel { margin-top: 56px; }
+      .shot-panel[hidden] { display: none; }
+      .shot-text { display: flex; flex-direction: column; gap: 14px; }
+      .shot-text h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+      .shot-text p, .shot-text li { color: var(--text-2); }
+      .shot-text ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .shot-text li { display: flex; gap: 10px; }
+      .shot-text svg { width: 16px; height: 16px; margin-top: 4px; flex: none; fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .shot-frame { margin: 0; border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: 0 24px 64px -32px rgba(0, 0, 0, 0.6); }
+      .shot-panel.phone { grid-template-columns: minmax(0, 1fr) minmax(260px, 390px); }
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+      .feature { padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+      .icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--raised); border: 1px solid var(--line); }
+      .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .feature h3 { font-size: 18px; letter-spacing: -0.01em; }
+      .feature p { font-size: 15px; color: var(--text-2); }
+      .tag { align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 9px; }
+      .doors { padding: 40px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px; }
+      .doors > div { flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px; }
+      .doors h2 { font-size: 30px; line-height: 1.15; letter-spacing: -0.025em; }
+      .doors p { color: var(--text-2); }
+      .channels { flex: 1 1 440px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .channels li { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; font-weight: 500; text-align: center; }
+      .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+      .figures div { background: var(--surface); padding: 30px; display: flex; flex-direction: column; gap: 8px; }
+      .figures strong { font-size: 40px; letter-spacing: -0.04em; line-height: 1.1; }
+      .figures span { font-size: 15px; color: var(--text-2); }
+      .split { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+      .split > div { flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; }
+      .split > div p { font-size: 17px; color: var(--text-2); }
+      .guarantees { flex: 1 1 520px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+      .guarantees li { padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+      .guarantees strong { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+      .guarantees svg { width: 16px; height: 16px; fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .guarantees span { font-size: 14px; color: var(--text-2); }
+      .install { display: flex; flex-direction: column; align-items: center; }
+      .terminal { width: 100%; max-width: 880px; overflow: hidden; }
+      .tabs { display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); background: var(--surface); }
+      .tab { padding: 10px 14px; border-radius: 8px; }
+      .tab[aria-selected="true"] { background: var(--raised); color: var(--text); }
+      .copy { margin-left: auto; border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+      .copy:hover { color: var(--text); }
+      .terminal pre { margin: 0; padding: 24px; overflow-x: auto; font: 400 14px/1.7 var(--mono); color: #d6d6ce; background: #0b0b0a; }
+      .terminal pre[hidden] { display: none; }
+      .steps { list-style: none; margin: 24px 0 0; padding: 0; width: 100%; max-width: 880px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      .steps li { padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+      .steps small { font-size: 12px; color: var(--text-3); }
+      .steps span { font-size: 14px; color: var(--text-2); }
+      .install > p { margin-top: 24px; }
+      .final { padding-top: 140px; }
+      .final-box { border: 1px solid var(--line-2); border-radius: 20px; padding: 56px 32px; text-align: center; background: var(--card); }
+      .final h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
+      .final p { margin-top: 16px; color: var(--text-2); font-size: 18px; }
+      .final .actions { justify-content: center; }
+      footer { margin-top: 80px; border-top: 1px solid var(--line); padding: 40px 0 28px; }
+      .foot { display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; }
+      .foot-about { max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+      .foot-about p, .credits { color: var(--text-3); font-size: 14px; }
+      .foot nav { display: flex; flex-wrap: wrap; gap: 36px; }
+      .foot nav div { display: flex; flex-direction: column; gap: 8px; min-width: 140px; }
+      .foot nav b { font-size: 13px; }
+      .foot nav a { color: var(--text-2); }
+      .credits { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+      @media (max-width: 900px) {
+        .shot-panel, .shot-panel.phone { grid-template-columns: 1fr; gap: 24px; }
+        section { padding-top: 80px; }
+      }
+      @media (max-width: 820px) { .nav-links { display: none; } }
+      @media (max-width: 560px) {
+        .channels { grid-template-columns: 1fr; }
+        .doors { padding: 24px; }
+        .version-pill { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <symbol id="mark" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="8" fill="#edede6"/>
+        <path fill="#0e0e0d" d="M8 7h16a2 2 0 0 1 2 2v3.2a2.4 2.4 0 0 0 0 4.6V19a2.4 2.4 0 0 0 0 4.6V23a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2.4a2.4 2.4 0 0 0 0-4.6v-2.2a2.4 2.4 0 0 0 0-4.6V9a2 2 0 0 1 2-2Z"/>
+        <path stroke="#edede6" stroke-width="1.4" stroke-linecap="round" d="M12 13.5h8M12 18.5h5"/>
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="M5 12.5 9.2 17 19 7"/>
+      </symbol>
+    </svg>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#top">
+          <svg width="28" height="28" aria-hidden="true"><use href="#mark" /></svg>
+          SupportOps
+        </a>
+        <nav class="nav-links" aria-label="Navigation principale">
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#securite">Sécurité</a>
+          <a href="#installation">Installation</a>
+          <a href="https://github.com/alexandrebouttierdev/supportaps#documentation">Documentation</a>
+        </nav>
+        <div class="top-actions">
+          <a class="version-pill" href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/CHANGELOG.md">en développement</a>
+          <a class="btn btn-ghost" href="https://github.com/alexandrebouttierdev/supportaps">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+    <main id="contenu">
+      <section class="hero" id="top">
+        <div class="wrap hero-copy">
+          <a class="announce" href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/CHANGELOG.md">
+            <b>Sources</b>
+            Projet en développement · journal des changements
+            <span aria-hidden="true">→</span>
+          </a>
+          <h1>Le support de vos applications, <span>dans un seul processus.</span></h1>
+          <p class="lede">Tickets clients et internes, portail, file d’administration et API tiennent dans le même binaire. Un fichier SQLite, des domaines séparés, aucune base à faire tourner à côté.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#installation">Installer SupportOps</a>
+            <a class="btn btn-ghost" href="https://github.com/alexandrebouttierdev/supportaps">Voir le code sur GitHub</a>
+          </div>
+          <p class="hero-meta">Go · Gin · SQLite · captures réalisées avec des données d’exemple</p>
+        </div>
+        <div class="wrap preview">
+          <figure class="window">
+            <div class="window-bar" aria-hidden="true">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="url"><span>https://support.exemple</span></div>
+              <div style="width: 47px"></div>
+            </div>
+            <img class="shot" src="screens/file.webp" width="2400" height="1667" fetchpriority="high" alt="File des tickets d’administration : filtres, quatre tickets d’exemple et formulaire de création." />
+            <figcaption>File des tickets, avec des données d’exemple</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="stack-titre">
+        <div class="wrap">
+          <p id="stack-titre">Un monolithe, des briques déjà en place</p>
+          <ul class="logos">
+            <li style="--brand: #00add8"><i></i>Go</li>
+            <li style="--brand: #00a99d"><i></i>Gin</li>
+            <li style="--brand: #0f80cc"><i></i>SQLite</li>
+            <li style="--brand: #3d6db5"><i></i>HTMX</li>
+            <li style="--brand: #38bdf8"><i></i>Tailwind</li>
+            <li style="--brand: #2496ed"><i></i>Docker</li>
+            <li><i></i>systemd</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="tour" aria-labelledby="tour-titre">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">En images</span>
+            <h2 id="tour-titre">Chaque écran a un rôle précis.</h2>
+            <p>Captures de l’interface réelle, avec des données d’exemple. Aucun secret n’y figure.</p>
+          </div>
+          <div class="shot-tabs" role="tablist" aria-label="Écrans de l’interface" hidden>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-accueil" aria-controls="tour-accueil" aria-selected="true">Accueil</button>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-connexion" aria-controls="tour-connexion" aria-selected="false">Connexion</button>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-file" aria-controls="tour-file" aria-selected="false">File</button>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-fiche" aria-controls="tour-fiche" aria-selected="false">Fiche</button>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-reglages" aria-controls="tour-reglages" aria-selected="false">Réglages</button>
+            <button class="shot-tab" type="button" role="tab" id="tour-tab-mobile" aria-controls="tour-mobile" aria-selected="false">Mobile</button>
+          </div>
+
+          <div class="shot-panel" id="tour-accueil" role="tabpanel" aria-labelledby="tour-tab-accueil">
+            <div class="shot-text">
+              <h3>Le portail porte le nom de l’application.</h3>
+              <p>Chaque domaine public affiche le support de l’application qui lui est liée : titre, description et couleurs.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Un domaine principal, et d’autres si besoin</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Texte et couleurs propres à l’application</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Lien de connexion par courriel quand le SMTP est configuré</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/accueil.webp" width="2880" height="720" loading="lazy" alt="Portail public Atelier Lumen : bandeau crème, titre et description d’exemple." />
+            </figure>
+          </div>
+
+          <div class="shot-panel" id="tour-connexion" role="tabpanel" aria-labelledby="tour-tab-connexion">
+            <div class="shot-text">
+              <h3>L’administration a sa propre porte.</h3>
+              <p>La connexion n’est servie que sur le domaine d’administration. En production, le premier compte exige un code TOTP.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Mot de passe Argon2id, saisi au terminal à la création</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Jeton de formulaire à usage limité</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Session HttpOnly, révocable depuis le compte</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/connexion.webp" width="2880" height="860" loading="lazy" alt="Formulaire de connexion administrateur, adresse d’exemple, mot de passe vide." />
+            </figure>
+          </div>
+
+          <div class="shot-panel" id="tour-file" role="tabpanel" aria-labelledby="tour-tab-file">
+            <div class="shot-text">
+              <h3>La file montre ce qui attend une réponse.</h3>
+              <p>Filtres, compteurs et création d’un ticket tiennent sur le tableau de bord. Le Kanban reprend les mêmes statuts.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Recherche, application, type, statut, priorité, dates</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Tickets clients et tickets internes</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Changement de statut groupé, confirmé, vingt tickets au plus</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/file.webp" width="2400" height="1667" loading="lazy" alt="Filtres de la file et quatre tickets d’exemple, dont un en cours et un en attente du client." />
+            </figure>
+          </div>
+
+          <div class="shot-panel" id="tour-fiche" role="tabpanel" aria-labelledby="tour-tab-fiche">
+            <div class="shot-text">
+              <h3>La fiche sépare le client et l’équipe.</h3>
+              <p>La conversation, les pièces jointes et le statut sont sur la même page. Une note interne ne sort pas vers le portail ni vers l’API.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Réponses prédéfinies et message libre</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Images PNG, JPEG, GIF ou WebP</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Priorité, catégorie, échéance, étiquettes et liens</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/fiche.webp" width="2400" height="1667" loading="lazy" alt="Fiche du ticket LUM-000001 : note interne d’exemple, réponse de l’administration et formulaire." />
+            </figure>
+          </div>
+
+          <div class="shot-panel" id="tour-reglages" role="tabpanel" aria-labelledby="tour-tab-reglages">
+            <div class="shot-text">
+              <h3>Les réglages utiles sont par application.</h3>
+              <p>Nom, description, couleurs, domaines, catégories, étiquettes et réponses prédéfinies se règlent sans quitter l’administration.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Portail et notifications de suivi</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Domaine principal et domaines supplémentaires</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Surcharge SMTP bornée à une liste autorisée</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/reglages.webp" width="2400" height="1667" loading="lazy" alt="Réglages de l’application Atelier Lumen : description, couleurs, domaine portail.example.org." />
+            </figure>
+          </div>
+
+          <div class="shot-panel phone" id="tour-mobile" role="tabpanel" aria-labelledby="tour-tab-mobile">
+            <div class="shot-text">
+              <h3>La file se lit aussi en largeur étroite.</h3>
+              <p>Les filtres et le formulaire passent sur une colonne. Les références restent des liens vers la fiche.</p>
+              <ul>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Même tableau de bord, autre grille</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Création d’un ticket sans changer de page d’abord</span></li>
+                <li><svg aria-hidden="true"><use href="#check" /></svg><span>Largeur d’un téléphone, données d’exemple</span></li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="screens/file-mobile.webp" width="780" height="1688" loading="lazy" alt="File des tickets sur un écran étroit : références sur plusieurs lignes et formulaire de création." />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="fonctionnalites" aria-labelledby="fonctionnalites-titre">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">Fonctionnalités</span>
+            <h2 id="fonctionnalites-titre">Plusieurs applications, un seul outil de support.</h2>
+            <p>Chaque application a ses domaines, ses clients, ses clés et ses tickets. Le reste du processus est partagé.</p>
+          </div>
+          <div class="features">
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span>
+              <h3>Applications et domaines</h3>
+              <p>Un slug, un préfixe de référence et un domaine public. D’autres domaines peuvent pointer vers la même application.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+              <h3>File et statistiques</h3>
+              <p>Compteurs, délais, échéances et filtres. Le périmètre suit les applications auxquelles le compte a accès.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v8h-6z"/></svg></span>
+              <h3>Kanban</h3>
+              <p>Les statuts deviennent des colonnes. Une carte se déplace par glisser-déposer ou par le formulaire de la carte.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v10H8l-3 3z"/></svg></span>
+              <h3>Conversation</h3>
+              <p>Messages du client, réponses de l’équipe et notes internes. Les pièces jointes ont une visibilité, client ou interne.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 19a7 7 0 0 1 14 0"/></svg></span>
+              <h3>Portail client</h3>
+              <p>Le client retrouve ses tickets après un lien de confirmation. Il répond, joint une image et peut rouvrir un ticket clos.</p>
+              <span class="tag">Courriel à configurer</span>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="9" rx="2"/></svg></span>
+              <h3>API et jeton de réponse</h3>
+              <p>Huit routes sous le domaine d’administration. Le jeton de réponse lie une clé d’écriture à un ticket précis.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19a5 5 0 0 1 10 0M13 19a5 5 0 0 1 8 0"/></svg></span>
+              <h3>Rôles et TOTP</h3>
+              <p>Super administrateur, administrateur, agent et lecteur. En production, le premier compte reçoit un secret TOTP et des codes de secours.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+              <h3>Notifications SMTP</h3>
+              <p>Envoi TLS, file persistante et nouvel essai. Une application peut surcharger l’expéditeur si l’adresse est autorisée.</p>
+              <span class="tag">Optionnel</span>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 5 3.2 7.6 7 9 3.8-1.4 7-4 7-9V6z"/></svg></span>
+              <h3>Sauvegardes age</h3>
+              <p>Archive chiffrée de la base et des pièces jointes, planification et rétention. La restauration se vérifie avant de remplacer les données.</p>
+            </article>
+            <article class="card feature">
+              <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+              <h3>Confidentialité</h3>
+              <p>Export des données d’une personne et demande d’effacement. Une durée de rétention peut purger ce qui n’a plus à être gardé.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="portes-titre">
+        <div class="wrap">
+          <div class="card doors">
+            <div>
+              <span class="kicker">Trois accès</span>
+              <h2 id="portes-titre">Le client, l’équipe, le backend.</h2>
+              <p>Chacun voit le ticket selon son périmètre. Les notes internes restent du côté de l’administration.</p>
+            </div>
+            <ul class="channels">
+              <li>Portail</li>
+              <li>Administration</li>
+              <li>API</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="leger-titre">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="kicker">Léger</span>
+            <h2 id="leger-titre">Rien d’autre à opérer qu’un processus.</h2>
+          </div>
+          <div class="figures">
+            <div><strong>1 processus</strong><span>Go, Gin, templates et ressources embarqués.</span></div>
+            <div><strong>1 fichier</strong><span>SQLite, sans serveur de base à maintenir.</span></div>
+            <div><strong>Domaines</strong><span>L’administration et le portail n’écoutent pas le même nom.</span></div>
+            <div><strong>Hors du web</strong><span>Les pièces jointes restent en dehors de l’arborescence publique.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="securite" aria-labelledby="securite-titre">
+        <div class="wrap split">
+          <div>
+            <span class="kicker">Sécurité</span>
+            <h2 id="securite-titre">Le périmètre est vérifié à chaque accès.</h2>
+            <p>Une clé, une session ou un domaine ne donne pas les tickets d’une autre application. Les journaux gardent la route et le statut, pas le corps ni les secrets.</p>
+            <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/security.md">Lire la sécurité applicative →</a>
+          </div>
+          <ul class="guarantees">
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>Argon2id</strong><span>Mot de passe de 14 à 256 octets, sel indépendant.</span></li>
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>Session bornée</strong><span>Cookie HttpOnly, jeton CSRF, révocation des autres sessions.</span></li>
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>TOTP en production</strong><span>Secret chiffré, codes de secours à usage unique, anti-rejeu.</span></li>
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>Clés en empreinte</strong><span>SHA-256 seulement. La valeur n’est montrée qu’à la création.</span></li>
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>Jeton de réponse</strong><span>HMAC lié à la clé et au ticket. Une clé révoquée cesse d’agir.</span></li>
+            <li class="card"><strong><svg aria-hidden="true"><use href="#check" /></svg>Notes internes</strong><span>Absentes du portail et des lectures API.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="installation" aria-labelledby="installation-titre">
+        <div class="wrap install">
+          <div class="section-head">
+            <span class="kicker">Installation</span>
+            <h2 id="installation-titre">Sources, image Docker ou binaire signé.</h2>
+            <p>Le mot de passe du premier compte se saisit dans le terminal. Il n’est pas écrit dans un fichier d’exemple.</p>
+          </div>
+          <div class="card terminal">
+            <div class="tabs" role="tablist" aria-label="Modes d’installation">
+              <button class="tab" type="button" role="tab" id="tab-dev" aria-controls="code-dev" aria-selected="true" tabindex="0">Développement</button>
+              <button class="tab" type="button" role="tab" id="tab-docker" aria-controls="code-docker" aria-selected="false" tabindex="-1">Docker</button>
+              <button class="tab" type="button" role="tab" id="tab-release" aria-controls="code-release" aria-selected="false" tabindex="-1">Release signée</button>
+              <button class="copy" type="button">Copier</button>
+            </div>
+            <pre id="code-dev"><code>make build
+APP_ENV=development bin/supportops bootstrap admin@example.org
+APP_ENV=development bin/supportops</code></pre>
+            <pre id="code-docker" hidden><code>docker compose build
+docker compose run --rm supportops bootstrap admin@example.org
+docker compose up -d</code></pre>
+            <pre id="code-release" hidden><code>sudo scripts/install.sh &lt;version&gt; support-admin.example.org</code></pre>
+          </div>
+          <ol class="steps">
+            <li class="card"><small>Étape 1</small><strong>Choisir le mode</strong><span>Go et GCC pour compiler SQLite, Docker Compose, ou une archive de release vérifiée.</span></li>
+            <li class="card"><small>Étape 2</small><strong>Créer le compte</strong><span>bootstrap demande le mot de passe. En production, préparer aussi le fichier de clé TOTP.</span></li>
+            <li class="card"><small>Étape 3</small><strong>Placer le proxy</strong><span>Le port local reste derrière HTTPS. APP_ADMIN_HOST est le nom d’administration, sans le portail.</span></li>
+          </ol>
+          <p>
+            <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/installation.md">Guide d’installation</a>
+            · <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/docker.md">Docker</a>
+            · <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/systemd.md">systemd</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="final" aria-labelledby="cta-titre">
+        <div class="wrap">
+          <div class="final-box">
+            <h2 id="cta-titre">Gardez le support au même endroit que les applications.</h2>
+            <p>Auto-hébergé, cloisonné par domaine, et le code est public.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#installation">Installer SupportOps</a>
+              <a class="btn btn-ghost" href="https://github.com/alexandrebouttierdev/supportaps">Lire le dépôt</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="foot">
+          <div class="foot-about">
+            <a class="brand" href="#top">
+              <svg width="24" height="24" aria-hidden="true"><use href="#mark" /></svg>
+              SupportOps
+            </a>
+            <p>Plateforme de tickets auto-hébergée : applications, portail, administration et API dans un processus Go.</p>
+          </div>
+          <nav aria-label="Pied de page">
+            <div>
+              <b>Produit</b>
+              <a href="#fonctionnalites">Fonctionnalités</a>
+              <a href="#securite">Sécurité</a>
+              <a href="#installation">Installation</a>
+            </div>
+            <div>
+              <b>Documentation</b>
+              <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/architecture.md">Architecture</a>
+              <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/api.md">API</a>
+              <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/docs/administrators.md">Comptes et rôles</a>
+            </div>
+            <div>
+              <b>Projet</b>
+              <a href="https://github.com/alexandrebouttierdev/supportaps">GitHub</a>
+              <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/SECURITY.md">Signaler une faille</a>
+              <a href="https://github.com/alexandrebouttierdev/supportaps/blob/validation/production/CONTRIBUTING.md">Contribuer</a>
+            </div>
+          </nav>
+        </div>
+        <div class="credits">
+          <span>Conçu et développé par <a href="https://www.alexandrebouttier.fr" rel="author">Alexandre Bouttier</a></span>
+        </div>
+      </div>
+    </footer>
+    <script>
+      (() => {
+        const tabs = [...document.querySelectorAll(".tab")];
+        const select = (tab) => {
+          tabs.forEach((other) => {
+            const on = other === tab;
+            other.setAttribute("aria-selected", String(on));
+            other.tabIndex = on ? 0 : -1;
+            document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
+          });
+        };
+        tabs.forEach((tab, index) => {
+          tab.addEventListener("click", () => select(tab));
+          tab.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            event.preventDefault();
+            const step = event.key === "ArrowRight" ? 1 : tabs.length - 1;
+            const next = tabs[(index + step) % tabs.length];
+            select(next);
+            next.focus();
+          });
+        });
+
+        const shotTabs = [...document.querySelectorAll(".shot-tab")];
+        const showShot = (tab) => {
+          shotTabs.forEach((other) => {
+            const on = other === tab;
+            other.setAttribute("aria-selected", String(on));
+            other.tabIndex = on ? 0 : -1;
+            document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
+          });
+        };
+        if (shotTabs.length) {
+          document.querySelector(".shot-tabs").hidden = false;
+          showShot(shotTabs[0]);
+          shotTabs.forEach((tab, index) => {
+            tab.addEventListener("click", () => showShot(tab));
+            tab.addEventListener("keydown", (event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+              event.preventDefault();
+              const step = event.key === "ArrowRight" ? 1 : shotTabs.length - 1;
+              const next = shotTabs[(index + step) % shotTabs.length];
+              showShot(next);
+              next.focus();
+            });
+          });
+        }
+
+        const copy = document.querySelector(".copy");
+        copy.addEventListener("click", async () => {
+          const block = document.querySelector(".terminal pre:not([hidden]) code");
+          try {
+            await navigator.clipboard.writeText(block.textContent);
+            copy.textContent = "Copié";
+          } catch {
+            copy.textContent = "Copie impossible";
+          }
+          setTimeout(() => { copy.textContent = "Copier"; }, 1800);
+        });
+      })();
+    </script>
+  </body>
+</html>

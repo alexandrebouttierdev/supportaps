@@ -69,6 +69,19 @@ func insertKey(t *testing.T, db *gorm.DB, id int, digest, permissions string) {
 	}
 }
 
+func TestSettingsPageWithoutMailer(t *testing.T) {
+	engine, db := setup(t)
+	csrf := security.Token()
+	cookie := staffCookie(t, db, "admin.example.org", csrf)
+	req := httptest.NewRequest("GET", "http://admin.example.org/admin/applications/1/settings", nil)
+	req.AddCookie(cookie)
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, req)
+	if response.Code != 200 || !strings.Contains(response.Body.String(), "Portail") {
+		t.Fatalf("réglages %d", response.Code)
+	}
+}
+
 func TestAPIIsolation(t *testing.T) {
 	engine, db := setup(t)
 	first, second := security.Token(), security.Token()
