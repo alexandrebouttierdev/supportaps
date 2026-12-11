@@ -266,8 +266,8 @@ func (s *server) dashboard(c *gin.Context) {
 		}
 	}
 	var rows []struct {
-		ID, Number, Kind, Subject, Status string
-		ApplicationID                     int64
+		ID, Number, Kind, Subject, Status, Priority string
+		ApplicationID                               int64
 	}
 	ticketQuery := db.Table("tickets")
 	if !current.manageApplications() {

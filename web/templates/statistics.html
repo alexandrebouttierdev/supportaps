@@ -19,7 +19,7 @@
 <div class="split"><div><h3>Par application</h3><ul class="plain">{{range .Breakdown}}<li>{{.Name}} · {{.Count}}</li>{{else}}<li class="empty">Aucun ticket dans ce périmètre.</li>{{end}}</ul></div>
 <div><h3>Prochaines échéances</h3><ul class="plain">{{range .Upcoming}}<li><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}} · {{.Subject}}</a> · {{.Display}}</li>{{else}}<li class="empty">Aucune échéance à venir.</li>{{end}}</ul></div></div>
 </section>
-<section class="panel"><h2>Tickets</h2>
+<section class="panel queue"><h2>Tickets</h2>
 <form class="filters" action="/admin" method="get">
 <label>Rechercher<input name="q" value="{{.Filters.Query}}" maxlength="100"></label>
 <label>Application<select name="app"><option value="">Toutes</option>{{range .Apps}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) $.Filters.App}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
@@ -37,11 +37,11 @@
 </form>
 {{if and .CanWrite .Filters.App .Tickets}}
 <form class="form" action="/admin/tickets/batch?app={{.Filters.App}}" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="table-wrap"><table class="data"><thead><tr><th class="col-check"><span class="sr-only">Sélection</span></th><th>Référence</th><th>Sujet</th><th>Type</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td><input name="ticket" type="checkbox" value="{{.ID}}" aria-label="Sélectionner {{.Number}}"></td><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "status_badge" .Status}}</td></tr>{{end}}</tbody></table></div>
+<div class="table-wrap"><table class="data"><thead><tr><th class="col-check"><span class="sr-only">Sélection</span></th><th>Référence</th><th>Sujet</th><th>Type</th><th>Priorité</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td><input name="ticket" type="checkbox" value="{{.ID}}" aria-label="Sélectionner {{.Number}}"></td><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td class="subject"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "priority_badge" .Priority}}</td><td>{{template "status_badge" .Status}}</td></tr>{{end}}</tbody></table></div>
 <label>Nouveau statut<input name="status" required list="ticket-statuses"></label>
 <label class="choice"><input name="confirm" type="checkbox" value="1" required> Confirmer le changement, pour 20 tickets au maximum</label>
 <button type="submit">Appliquer le statut</button></form>
-{{else}}<div class="table-wrap"><table class="data"><thead><tr><th>Référence</th><th>Sujet</th><th>Type</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "status_badge" .Status}}</td></tr>{{else}}<tr><td class="empty" colspan="4">Aucun ticket.</td></tr>{{end}}</tbody></table></div>{{end}}
+{{else}}<div class="table-wrap"><table class="data"><thead><tr><th>Référence</th><th>Sujet</th><th>Type</th><th>Priorité</th><th>Statut</th></tr></thead><tbody>{{range .Tickets}}<tr><td class="num"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Number}}</a></td><td class="subject"><a href="/admin/tickets/{{.ID}}?app={{.ApplicationID}}">{{.Subject}}</a></td><td>{{template "kind_badge" .Kind}}</td><td>{{template "priority_badge" .Priority}}</td><td>{{template "status_badge" .Status}}</td></tr>{{else}}<tr><td class="empty" colspan="5">Aucun ticket.</td></tr>{{end}}</tbody></table></div>{{end}}
 <p class="pager"><a class="btn btn-ghost" href="/admin?{{.NextQuery}}" hx-boost="true">Page suivante</a></p>
 </section>
 {{end}}
