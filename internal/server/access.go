@@ -102,7 +102,7 @@ func (s *server) accounts(c *gin.Context) {
 	for _, grant := range access {
 		assigned[grant.AdministratorID] = append(assigned[grant.AdministratorID], grant.Name)
 	}
-	c.HTML(200, "accounts", gin.H{"Accounts": accounts, "Apps": apps, "Assigned": assigned, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1})
+	c.HTML(200, "accounts", withShell(c, gin.H{"Accounts": accounts, "Apps": apps, "Assigned": assigned, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1}))
 }
 
 func (s *server) setAccountAccess(c *gin.Context) {

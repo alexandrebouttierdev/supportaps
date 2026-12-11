@@ -1,0 +1,31 @@
+{{define "meta"}}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0}'><script src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/app.css"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><script defer src="/assets/htmx.min.js"></script>{{end}}
+{{define "theme_toggle"}}<button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Changer de thème"><span class="when-light">Thème sombre</span><span class="when-dark">Thème clair</span></button>{{end}}
+{{define "status_badge"}}<span class="badge status-{{.}}">{{statusLabel .}}</span>{{end}}
+{{define "priority_badge"}}<span class="badge priority-{{.}}">{{priorityLabel .}}</span>{{end}}
+{{define "kind_badge"}}{{if eq . "internal"}}<span class="badge kind-internal">Interne</span>{{else}}<span class="badge kind-customer">Client</span>{{end}}{{end}}
+
+{{define "head"}}<!doctype html><html lang="fr"><head>{{template "meta"}}<title>SupportOps</title></head><body><a class="skip" href="#contenu">Aller au contenu</a>{{if .Nav}}
+<input id="nav-open" class="nav-check" type="checkbox">
+<label class="nav-backdrop" for="nav-open"><span class="sr-only">Fermer le menu</span></label>
+<aside class="sidebar">
+<a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true">S</span><span>SupportOps</span></a>
+<label class="menu-close" for="nav-open">Fermer</label>
+<nav class="side-nav" aria-label="Administration">
+<p class="side-label">Travail</p>
+<a href="/admin" {{if eq .Path "/admin"}}aria-current="page"{{end}}>Tableau de bord</a>
+<a href="/admin/reminders" {{if eq .Path "/admin/reminders"}}aria-current="page"{{end}}>Rappels</a>
+<p class="side-label">Compte</p>
+<a href="/admin/account" {{if eq .Path "/admin/account"}}aria-current="page"{{end}}>Mon compte</a>
+{{if .Nav.CanManage}}<p class="side-label">Administration</p>
+<a href="/admin/privacy" {{if eq .Path "/admin/privacy"}}aria-current="page"{{end}}>Confidentialité</a>
+<a href="/admin/notifications" {{if eq .Path "/admin/notifications"}}aria-current="page"{{end}}>Notifications</a>
+{{if .Nav.CanGrant}}<a href="/admin/administrators" {{if eq .Path "/admin/administrators"}}aria-current="page"{{end}}>Administrateurs</a>{{end}}{{end}}
+</nav>
+</aside>
+<div class="workspace"><header class="topbar"><label class="menu-button" for="nav-open">Menu</label><a class="topbar-brand" href="/admin">SupportOps</a><div class="topbar-actions">{{template "theme_toggle"}}<form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="btn-ghost">Se déconnecter</button></form></div></header><main id="contenu">
+{{else}}<div class="gate"><main class="gate-card" id="contenu"><div class="gate-top"><p class="brand-plain">SupportOps</p>{{template "theme_toggle"}}</div>{{end}}{{end}}
+
+{{define "foot"}}</main></div></body></html>{{end}}
+
+{{define "portal_head"}}<!doctype html><html lang="fr"><head>{{template "meta"}}<link rel="stylesheet" href="/branding/theme.css"><link rel="icon" href="/branding/favicon"><title>SupportOps</title></head><body><a class="skip" href="#contenu">Aller au contenu</a><div class="portal"><header class="portal-top"><a class="brand-plain" href="/">SupportOps</a>{{template "theme_toggle"}}</header><main id="contenu" class="portal-main">{{end}}
+{{define "portal_foot"}}</main></div></body></html>{{end}}

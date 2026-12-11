@@ -66,7 +66,7 @@ func (s *server) adminPrivacy(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.HTML(200, "privacy_admin", gin.H{"Requests": requests, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1})
+	c.HTML(200, "privacy_admin", withShell(c, gin.H{"Requests": requests, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1}))
 }
 
 func (s *server) erasePrivacy(c *gin.Context) {

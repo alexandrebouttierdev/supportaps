@@ -2,6 +2,7 @@
 
 ## En développement
 
+- Console d’administration et portail client, avec un thème sombre mémorisé.
 - Page de présentation et captures de l’interface, avec des données d’exemple.
 - Les réglages d’une application s’ouvrent même sans SMTP configuré.
 - Noyau SQLite et migrations versionnées.

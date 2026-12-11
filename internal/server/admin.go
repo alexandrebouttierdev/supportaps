@@ -323,9 +323,9 @@ func (s *server) dashboard(c *gin.Context) {
 	if stats.Total > 0 {
 		rate = 100 * float64(stats.Resolved+stats.Closed) / float64(stats.Total)
 	}
-	c.HTML(200, "dashboard", gin.H{"Apps": apps, "Keys": keys, "Tickets": rows, "Stats": stats, "Filters": filters, "Upcoming": upcoming, "Breakdown": breakdown,
+	c.HTML(200, "dashboard", withShell(c, gin.H{"Apps": apps, "Keys": keys, "Tickets": rows, "Stats": stats, "Filters": filters, "Upcoming": upcoming, "Breakdown": breakdown,
 		"Rate": strconv.FormatFloat(rate, 'f', 1, 64), "FirstReply": averageHours(stats.FirstReplySeconds), "Resolution": averageHours(stats.ResolutionSeconds),
-		"CSRF": current.CSRF, "NextQuery": values.Encode(), "CanManage": current.manageApplications(), "CanWrite": current.writeTickets(), "CanGrant": current.Role == "super"})
+		"CSRF": current.CSRF, "NextQuery": values.Encode(), "CanManage": current.manageApplications(), "CanWrite": current.writeTickets(), "CanGrant": current.Role == "super"}))
 
 }
 
@@ -376,7 +376,7 @@ func (s *server) newKey(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.HTML(201, "key", gin.H{"Secret": token})
+	c.HTML(201, "key", withShell(c, gin.H{"Secret": token}))
 }
 
 func (s *server) revokeKey(c *gin.Context) {
@@ -460,7 +460,7 @@ func (s *server) staffTicket(c *gin.Context) {
 		result(c, err)
 		return
 	}
-	c.HTML(200, "ticket", gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()})
+	c.HTML(200, "ticket", withShell(c, gin.H{"Files": files, "Categories": categories, "Labels": labels, "AvailableLabels": availableLabels, "Responses": responses, "Checklist": checklist, "History": history, "Linked": linked, "Assignees": assignees, "Assigned": assigned, "Due": due, "Location": s.config.Location.String(), "Ticket": ticket, "Messages": messages, "App": scope.ApplicationID, "CSRF": currentSession(c).CSRF, "CanWrite": currentSession(c).writeTickets()}))
 }
 
 func (s *server) staffReply(c *gin.Context) {
@@ -576,7 +576,7 @@ func (s *server) kanban(c *gin.Context) {
 		}
 		columns[index].Tickets = items
 	}
-	c.HTML(200, "kanban", gin.H{"App": app, "Columns": columns, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1, "CanWrite": currentSession(c).writeTickets()})
+	c.HTML(200, "kanban", withShell(c, gin.H{"App": app, "Columns": columns, "CSRF": currentSession(c).CSRF, "Next": page(c) + 1, "CanWrite": currentSession(c).writeTickets()}))
 }
 
 func (s *server) kanbanMove(c *gin.Context) {

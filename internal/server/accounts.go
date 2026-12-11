@@ -88,7 +88,7 @@ func updatePassword(tx *gorm.DB, id int64, hash string) error {
 }
 
 func (s *server) accountPage(c *gin.Context) {
-	c.HTML(200, "account", gin.H{"CSRF": currentSession(c).CSRF})
+	c.HTML(200, "account", withShell(c, gin.H{"CSRF": currentSession(c).CSRF}))
 }
 
 func (s *server) accountPassword(c *gin.Context) {

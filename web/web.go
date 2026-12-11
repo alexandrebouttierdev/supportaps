@@ -11,7 +11,13 @@ import (
 //go:embed templates/*.html static/* emails/*.html
 var files embed.FS
 
-func Templates() (*template.Template, error) { return template.ParseFS(files, "templates/*.html") }
+func Templates() (*template.Template, error) {
+	return template.New("layout").Funcs(template.FuncMap{
+		"statusLabel":   statusLabel,
+		"priorityLabel": priorityLabel,
+		"roleLabel":     roleLabel,
+	}).ParseFS(files, "templates/*.html")
+}
 
 func Asset(name string) ([]byte, error) { return files.ReadFile("static/" + name) }
 

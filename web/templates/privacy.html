@@ -1,26 +1,32 @@
 {{define "privacy_portal"}}{{template "portal_head"}}
-<a href="/tickets">Mes tickets</a><h1>Mes données personnelles</h1>
+<p class="back"><a href="/tickets">Mes tickets</a></p>
+<h1>Mes données personnelles</h1>
 <p>Votre adresse email sert à vous identifier et à vous informer des échanges. Le support enregistre vos tickets, les messages et les fichiers que vous fournissez.</p>
-<section><h2>Exporter mes échanges</h2>
-<p>Chaque export contient votre profil, une page de 50 tickets et une page de 50 messages publics de ces tickets. Les fichiers se téléchargent depuis les tickets.</p>
-<form action="/privacy/export" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="stack">
+<section class="panel"><h2>Exporter mes échanges</h2>
+<p class="hint">Chaque export contient votre profil, une page de 50 tickets et une page de 50 messages publics de ces tickets. Les fichiers se téléchargent depuis les tickets.</p>
+<form class="form" action="/privacy/export" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>Page de tickets<input name="tickets_page" type="number" min="0" max="10000" value="0" required></label>
 <label>Page de messages<input name="messages_page" type="number" min="0" max="10000" value="0" required></label>
-<button>Télécharger l’export JSON</button></form></section>
-<section><h2>Demander une suppression</h2>
-{{if .Requested}}<p>Votre demande est enregistrée.</p>{{else}}<form action="/privacy/request" method="post">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><label><input name="confirm" type="checkbox" value="1" required> Confirmer ma demande de suppression</label>
-<button>Envoyer la demande</button></form>{{end}}</section>
-{{template "foot"}}{{end}}
+<button type="submit">Télécharger l’export JSON</button></form></section>
+<section class="panel"><h2>Demander une suppression</h2>
+{{if .Requested}}<p>Votre demande est enregistrée.</p>{{else}}<form class="form" action="/privacy/request" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><label class="choice"><input name="confirm" type="checkbox" value="1" required> Confirmer ma demande de suppression</label>
+<button type="submit" class="btn-danger">Envoyer la demande</button></form>{{end}}</section>
+</div>
+{{template "portal_foot"}}{{end}}
 
-{{define "privacy_admin"}}{{template "head"}}
-<a href="/admin">Tableau de bord</a><h1>Demandes de suppression</h1>
-{{range .Requests}}<section>
-<h2>{{.Application}}</h2><p>{{.Email}}</p>
-<form action="/admin/privacy/erase" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{define "privacy_admin"}}{{template "head" .}}
+<p class="back"><a href="/admin">Retour à la file</a></p>
+<h1>Demandes de suppression</h1>
+<div class="stack">
+{{range .Requests}}<section class="panel">
+<h2>{{.Application}}</h2><p class="muted">{{.Email}}</p>
+<form class="form" action="/admin/privacy/erase" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <input type="hidden" name="app" value="{{.ApplicationID}}"><input type="hidden" name="customer" value="{{.CustomerID}}">
-<label><input name="confirm" type="checkbox" value="1" required> Confirmer la suppression des tickets, échanges et sessions de ce client</label>
-<button>Supprimer les données</button>
-</form></section>{{else}}<p>Aucune demande en attente.</p>{{end}}
-<a href="/admin/privacy?page={{.Next}}">Page suivante</a>
-{{template "foot"}}{{end}}
+<label class="choice"><input name="confirm" type="checkbox" value="1" required> Confirmer la suppression des tickets, échanges et sessions de ce client</label>
+<button type="submit" class="btn-danger">Supprimer les données</button>
+</form></section>{{else}}<p class="empty">Aucune demande en attente.</p>{{end}}
+</div>
+<p class="pager"><a class="btn btn-ghost" href="/admin/privacy?page={{.Next}}">Page suivante</a></p>
+{{template "foot" .}}{{end}}

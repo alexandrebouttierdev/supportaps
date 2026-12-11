@@ -94,5 +94,5 @@ func (s *server) reminders(c *gin.Context) {
 	for _, value := range values {
 		result = append(result, pageReminder{value, time.Unix(value.DueAt, 0).In(s.config.Location).Format("02/01/2006 15:04 MST")})
 	}
-	c.HTML(200, "reminders", gin.H{"Reminders": result})
+	c.HTML(200, "reminders", withShell(c, gin.H{"Reminders": result}))
 }

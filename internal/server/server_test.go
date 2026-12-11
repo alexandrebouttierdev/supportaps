@@ -69,6 +69,32 @@ func insertKey(t *testing.T, db *gorm.DB, id int, digest, permissions string) {
 	}
 }
 
+func TestThemeShell(t *testing.T) {
+	engine, db := setup(t)
+	login := request(engine, "GET", "admin.example.org", "/admin/login", "", "", map[string]string{"Accept": "text/html"})
+	body := login.Body.String()
+	script := strings.Index(body, "/assets/theme.js")
+	css := strings.Index(body, "/assets/app.css")
+	if login.Code != 200 || script < 0 || css < 0 || script > css || !strings.Contains(body, "data-theme-toggle") {
+		t.Fatal("le thème doit être appliqué avant la feuille de style")
+	}
+	asset := request(engine, "GET", "admin.example.org", "/assets/theme.js", "", "", nil)
+	if asset.Code != 200 || !strings.Contains(asset.Body.String(), "supportops-theme") || !strings.Contains(asset.Body.String(), "prefers-color-scheme") {
+		t.Fatal(asset.Code)
+	}
+	missing := request(engine, "GET", "admin.example.org", "/introuvable", "", "", map[string]string{"Accept": "text/html"})
+	if missing.Code != 404 || !strings.Contains(missing.Body.String(), "Page introuvable.") || !strings.Contains(missing.Body.String(), "data-theme-toggle") {
+		t.Fatal(missing.Code)
+	}
+	csrf := security.Token()
+	cookie := staffCookie(t, db, "admin.example.org", csrf)
+	dashboard := request(engine, "GET", "admin.example.org", "/admin", "", "", map[string]string{"Cookie": cookie.Name + "=" + cookie.Value, "Accept": "text/html"})
+	page := dashboard.Body.String()
+	if dashboard.Code != 200 || strings.Count(page, ">Tableau de bord<") != 1 || !strings.Contains(page, "<h1>SupportOps</h1>") || !strings.Contains(page, "Aucun ticket.") {
+		t.Fatal(dashboard.Code, "file incomplète")
+	}
+}
+
 func TestSettingsPageWithoutMailer(t *testing.T) {
 	engine, db := setup(t)
 	csrf := security.Token()
