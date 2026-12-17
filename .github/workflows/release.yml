@@ -47,7 +47,7 @@ jobs:
           docker save "supportops:release-$ARCH" -o "artifacts/image-$ARCH.tar"
           docker run --rm -v "$PWD/artifacts:/scan:ro" aquasec/trivy:0.77.0 image \
             --input "/scan/image-$ARCH.tar" --severity HIGH,CRITICAL --exit-code 1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: build-${{ matrix.arch }}
           path: artifacts
